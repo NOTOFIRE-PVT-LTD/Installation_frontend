@@ -11,6 +11,7 @@ import OpenInNewIcon from '@mui/icons-material/OpenInNew';
 import PictureAsPdfIcon from '@mui/icons-material/PictureAsPdfOutlined';
 import ImageOutlinedIcon from '@mui/icons-material/ImageOutlined';
 import CloudUploadIcon from '@mui/icons-material/CloudUploadOutlined';
+import { UPLOAD_OUTLINE_BTN_SX } from './uploadButtonSx';
 
 function isImageValue(value) {
   if (!value) return false;
@@ -154,6 +155,7 @@ export default function DocumentDropzone({
           startIcon={<StartIcon />}
           disabled={disabled}
           onClick={() => inputRef.current?.click()}
+          sx={UPLOAD_OUTLINE_BTN_SX}
         >
           {buttonLabel || defaultButtonLabel}
         </Button>

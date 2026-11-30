@@ -458,6 +458,11 @@ const theme = createTheme({
     // DRAWER: Warm card-colored background with theme border
     MuiDrawer: {
       styleOverrides: {
+        // Keep temporary slide-out drawers above DashboardAppBar (drawer + 1 = 1201)
+        // while staying below Select/Autocomplete/Dialog modals (modal = 1300).
+        modal: {
+          zIndex: 1202,
+        },
         paper: {
           borderRadius: 0,
           background: BRAND.cardGradient,

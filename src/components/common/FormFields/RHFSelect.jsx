@@ -65,7 +65,9 @@ export default function RHFSelect({
               ...SelectProps,
               multiple: isMultiple,
               MenuProps: {
-                disablePortal: true,
+                anchorOrigin: { vertical: 'bottom', horizontal: 'left' },
+                transformOrigin: { vertical: 'top', horizontal: 'left' },
+                sx: { zIndex: (t) => t.zIndex.modal + 10 },
                 PaperProps: {
                   sx: {
                     mt: 0.5,

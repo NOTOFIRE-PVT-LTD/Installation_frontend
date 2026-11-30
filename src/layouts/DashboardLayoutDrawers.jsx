@@ -22,6 +22,7 @@ export default function DashboardLayoutDrawers({
         PaperProps={{ className: 'dashboard-drawer' }}
         sx={{
           display: { xs: 'block', sm: 'none' },
+          zIndex: (t) => t.zIndex.drawer,
           '& .MuiDrawer-paper': {
             width: DRAWER_WIDTH,
             boxShadow: '4px 0 20px rgba(26, 17, 7, 0.35)',

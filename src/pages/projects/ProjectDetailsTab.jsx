@@ -1,4 +1,4 @@
-﻿import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useForm, FormProvider, useFieldArray } from 'react-hook-form';
 import { yupResolver } from '@hookform/resolvers/yup';
 import * as yup from 'yup';
@@ -21,8 +21,10 @@ import MultiVideoDropzone from '../../components/common/FileUpload/MultiVideoDro
 import { useAppDispatch } from '../../app/hooks';
 import { createProject, updateProject } from '../../features/projects/projectsThunks';
 import { showSnackbar } from '../../features/ui/uiSlice';
-import { userApi } from '../../api/userApi';
+import { projectApi } from '../../api/projectApi';
 import { nitTenderApi } from '../../api/nitTenderApi';
+import { mergeInstallerOptions } from './projectInstallerOptions';
+import { PROJECT_OUTLINE_TEAL_BTN_SX, PROJECT_PRIMARY_BTN_SX } from './projectButtonStyles';
 
 // yup's number schema transforms a blank string to NaN, which then fails typeError() even
 // though the field is notRequired() — treat blank input as 0 instead of failing validation.
@@ -236,21 +238,20 @@ export default function ProjectDetailsTab({ project, canManage, isAdmin, onSaved
     [tenderOptions]
   );
 
+  const installerSelectOptions = useMemo(
+    () => mergeInstallerOptions(userOptions, project),
+    [userOptions, project]
+  );
+
   useEffect(() => {
     if (!canManage) return;
     let cancelled = false;
     setLoadingUsers(true);
-    userApi
-      .options()
+    projectApi
+      .installerOptions()
       .then(({ data }) => {
         if (cancelled) return;
-        const users = data.data || [];
-        setUserOptions(
-          users.map((u) => ({
-            value: u._id,
-            label: [u.name, u.email].filter(Boolean).join(' · '),
-          }))
-        );
+        setUserOptions(data.data || []);
       })
       .catch(() => {
         if (!cancelled) {
@@ -501,10 +502,10 @@ export default function ProjectDetailsTab({ project, canManage, isAdmin, onSaved
               <RHFSelect
                 name="assignedInstallers"
                 label="Assign Installer"
-                options={userOptions}
+                options={installerSelectOptions}
                 disabled={readOnly || loadingUsers}
                 size="small"
-                searchable={userOptions.length > 8}
+                searchable={installerSelectOptions.length > 8}
                 searchPlaceholder="Search installers"
                 helperText={
                   loadingUsers
@@ -680,6 +681,7 @@ export default function ProjectDetailsTab({ project, canManage, isAdmin, onSaved
               size="small"
               startIcon={<AddIcon />}
               onClick={() => loaItemsArray.append({ item: '', qty: 0, unit: 'Nos' })}
+              sx={PROJECT_OUTLINE_TEAL_BTN_SX}
             >
               Add Item
             </Button>
@@ -805,6 +807,7 @@ export default function ProjectDetailsTab({ project, canManage, isAdmin, onSaved
               size="small"
               startIcon={<AddIcon />}
               onClick={() => additionalOfficersArray.append({ designation: '', name: '', number: '' })}
+              sx={PROJECT_OUTLINE_TEAL_BTN_SX}
             >
               Add Officer
             </Button>
@@ -903,17 +906,20 @@ export default function ProjectDetailsTab({ project, canManage, isAdmin, onSaved
         )}
 
         {canManage && (
-          <Stack direction="row" sx={{ mt: 2 }}>
-            <Button
-              type="submit"
-              variant="contained"
-              size="small"
-              disabled={submitting}
-              sx={{ borderRadius: '8px', bgcolor: '#0f766e', '&:hover': { bgcolor: '#0d9488' } }}
-            >
-              {submitting ? 'Saving…' : isEdit ? 'Save Changes' : 'Create Project'}
-            </Button>
-          </Stack>
+          <>
+            <Divider sx={{ mt: 2.25, mb: 1.75 }} />
+            <Stack direction="row">
+              <Button
+                type="submit"
+                variant="contained"
+                size="small"
+                disabled={submitting}
+                sx={PROJECT_PRIMARY_BTN_SX}
+              >
+                {submitting ? 'Saving…' : isEdit ? 'Save Changes' : 'Create Project'}
+              </Button>
+            </Stack>
+          </>
         )}
       </Stack>
     </FormProvider>
