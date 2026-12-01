@@ -133,6 +133,12 @@ export function flattenNavItems(items = NAV_ITEMS) {
   return items.flatMap((item) => [item, ...(item.children || [])]);
 }
 
+/** Per-app Users routes (`/sales-travel-requests/users`); keep global `/users` on hub. */
+export function isPerAppUsersPath(path) {
+  const p = String(path || '').split('?')[0];
+  return p !== '/users' && p.endsWith('/users');
+}
+
 /** Top-level Workspace apps shown on /home (excludes hub/portal/nested routes). */
 export function listWorkspaceApps(user, permissions) {
   return NAV_ITEMS.filter(
@@ -141,7 +147,7 @@ export function listWorkspaceApps(user, permissions) {
       item.path !== '/apps' &&
       !item.bothAppsOnly &&
       !item.path.includes('?') &&
-      !String(item.path || '').endsWith('/users') &&
+      !isPerAppUsersPath(item.path) &&
       item.path !== '/complaints/desk' &&
       isNavItemAllowed(item, user, permissions),
   );

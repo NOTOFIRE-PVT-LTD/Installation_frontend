@@ -13,15 +13,20 @@ function homeNavItem(items, { bothApps, isHub }) {
   };
 }
 
-/** Hub: Home + granted apps. Inside an app: Home + that app (Home omitted for single-app). */
+/** Hub: Home + Dashboard + Users + apps. Inside an app: Home + that app (Home omitted for single-app). */
 export function scopeWorkspaceSidebarNav(
   items,
   pathname,
   { bothApps, hubApps = [] } = {},
 ) {
   const path = String(pathname || '').split('?')[0];
-  const isHub = path === '/home' || path === '/' || path === '';
-  const home = homeNavItem(items, { bothApps, isHub });
+  const isHub =
+    path === '/home' ||
+    path === '/' ||
+    path === '' ||
+    path === '/users' ||
+    path === '/dashboard';
+  const home = homeNavItem(items, { bothApps, isHub: path === '/home' || path === '/' || path === '' });
   const singleApp = hubApps.length <= 1;
 
   if (isHub || path === '/profile') {
