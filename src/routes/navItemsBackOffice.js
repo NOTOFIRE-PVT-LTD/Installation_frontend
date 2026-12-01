@@ -216,4 +216,4 @@ export const NAV_ITEMS_BACK_OFFICE = [
       accent: { color: '#563310', bg: '#FAE2B4' },
     })),
   },
-];
+].flat();

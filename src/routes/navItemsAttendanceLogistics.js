@@ -124,4 +124,4 @@ export const NAV_ITEMS_ATTENDANCE_LOGISTICS = [
       accent: { color: '#0369a1', bg: '#e0f2fe' },
     })),
   }),
-];
+].flat();

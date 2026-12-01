@@ -15,7 +15,11 @@ export function appUsersNavChild({ pathPrefix, permission, accent }) {
   };
 }
 
-/** Attach Users under an app; expands sidebar so both app home + Users show. */
+/**
+ * App home + Users as two top-level siblings (not nested children).
+ * Nested expandChildrenInSidebar was easy to miss inside scoped app sidebars.
+ * Call sites must `.flatMap((item) => item)` or spread: `...withAppUsersChild(...)`.
+ */
 export function withAppUsersChild(item) {
   const prefix = String(item.path || '').split('?')[0];
   const usersChild = appUsersNavChild({
@@ -25,22 +29,19 @@ export function withAppUsersChild(item) {
   });
   const existing = item.children || [];
   if (item.expandChildrenInSidebar && existing.length) {
-    return { ...item, children: [...existing, usersChild] };
+    return [
+      { ...item, children: [...existing] },
+      usersChild,
+    ];
   }
-  const mainChild = {
-    label: item.label,
-    path: item.path,
-    icon: item.icon,
-    permission: item.permission,
-    userPermission: item.userPermission,
-    roles: item.roles,
-    accent: item.accent,
-  };
-  return {
-    ...item,
-    expandChildrenInSidebar: true,
-    children: [mainChild, ...existing, usersChild],
-  };
+  return [
+    {
+      ...item,
+      children: undefined,
+      expandChildrenInSidebar: undefined,
+    },
+    usersChild,
+  ];
 }
 
 /** path prefix → permission / apps= filter key */
