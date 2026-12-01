@@ -147,6 +147,7 @@ export function listWorkspaceApps(user, permissions) {
       item.path !== '/apps' &&
       !item.bothAppsOnly &&
       !item.path.includes('?') &&
+      !String(item.path || '').endsWith('/users') &&
       item.path !== '/complaints/desk' &&
       isNavItemAllowed(item, user, permissions),
   );

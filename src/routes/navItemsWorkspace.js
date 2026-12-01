@@ -6,6 +6,7 @@ import {
   faUsers,
 } from '@fortawesome/free-solid-svg-icons';
 import { ROLES } from '../utils/constants';
+import { appUsersNavChild } from './appUsersNav';
 
 /** Hub nav: home, dashboards, complaints, users (Super Admin / core admin). */
 export const NAV_ITEMS_WORKSPACE = [
@@ -59,6 +60,14 @@ export const NAV_ITEMS_WORKSPACE = [
     permission: 'complaints',
     roles: [ROLES.ADMIN],
     accent: { color: '#d4a34e', bg: '#fffdf0' },
+  },
+  // In-app Users for complaint admins (scoped sidebar).
+  {
+    ...appUsersNavChild({
+      pathPrefix: '/complaints',
+      permission: 'complaints',
+      accent: { color: '#8b5cf6', bg: '#f3e8ff' },
+    }),
   },
   {
     label: 'Users',
