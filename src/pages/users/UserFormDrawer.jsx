@@ -213,6 +213,8 @@ export default function UserFormDrawer({ open, mode = 'create', user, onClose, o
     if (!isEdit) {
       formData.append('email', values.email);
       formData.append('password', values.password);
+    } else if (isPlatformOwner) {
+      formData.append('email', values.email);
     }
     if (imageFile) formData.append('profileImage', imageFile);
 
@@ -382,7 +384,7 @@ export default function UserFormDrawer({ open, mode = 'create', user, onClose, o
             <FormProvider {...methods}>
               <Stack component="form" id="user-form" spacing={2} onSubmit={methods.handleSubmit(submit)}>
                 <RHFTextField name="name" label="Name" />
-                <RHFTextField name="email" label="Email" disabled={isEdit} />
+                <RHFTextField name="email" label="Email" disabled={isEdit && !isPlatformOwner} />
                 {!isEdit && <RHFTextField name="password" label="Password" type="password" />}
                 <RHFTextField name="mobileNumber" label="Mobile Number" />
                 <RHFSelect name="gender" label="Gender" options={GENDER_OPTIONS} />
