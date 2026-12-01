@@ -9,7 +9,7 @@ export const appUsersRouteNodes = APP_USERS_ROUTES.map(({ prefix, permission }) 
     key={`${prefix}/users`}
     path={`${prefix}/users`}
     element={
-      <PermissionGate permission={permission} roles={[ROLES.ADMIN]}>
+      <PermissionGate permission="users" roles={[ROLES.ADMIN]}>
         <UsersListPage />
       </PermissionGate>
     }

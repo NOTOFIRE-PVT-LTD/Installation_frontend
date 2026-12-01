@@ -3,6 +3,25 @@ import { navItemCrossesAppBoundary, pathOwnerPermission } from './appPathOwners'
 import { NAV_ITEMS } from './navItems';
 import { isSuperAdminUser } from './navUser';
 
+/** Own-only / user-flow must not see Users management links. */
+function isOwnOnlyForOwner(permissions, ownerKey) {
+  if (ownerKey === 'salesTravelRequests') return Boolean(permissions?.salesTravelRequestsOwnOnly);
+  if (ownerKey === 'atlantaPayments') return Boolean(permissions?.atlantaPaymentsOwnOnly);
+  if (ownerKey === 'quotations') return Boolean(permissions?.quotationsOwnOnly);
+  return false;
+}
+
+function blocksUsersNavForOwnOnly(item, permissions) {
+  const path = String(item?.path || '').split('?')[0];
+  if (path === '/users' || item?.permission === 'users') {
+    // Soft users comes only from real app admins; own-only should not have permissions.users
+    return false;
+  }
+  if (!path.endsWith('/users') || path === '/users') return false;
+  const owner = pathOwnerPermission(path);
+  return Boolean(owner && isOwnOnlyForOwner(permissions, owner));
+}
+
 /** Sidebar app heading for Admin/User multi-app menus (Super Admin stays flat). */
 const APP_SECTION_LABELS = {
   attendance: 'Attendance',
@@ -111,6 +130,7 @@ function evaluateUserNavPermission(item, permissions) {
 export function isNavItemAllowed(item, user, permissions) {
   if (!user) return false;
   if (navItemCrossesAppBoundary(item)) return false;
+  if (blocksUsersNavForOwnOnly(item, permissions)) return false;
 
   const isSuperAdmin = isSuperAdminUser(user);
   if (!isSuperAdmin && item.superAdminOnly) return false;
