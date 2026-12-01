@@ -11,10 +11,11 @@ import {
 } from '@fortawesome/free-solid-svg-icons';
 import { ROLES } from '../utils/constants';
 import { IMPORT_TABS, SHIPPING_TABS } from '../pages/shipping/companionTabs';
+import { withAppUsersChild } from './appUsersNav';
 
 /** Attendance hub, contractor attendance, shipping & import control. */
 export const NAV_ITEMS_ATTENDANCE_LOGISTICS = [
-  {
+  withAppUsersChild({
     label: 'Attendance',
     path: '/attendance',
     icon: faClock,
@@ -75,8 +76,8 @@ export const NAV_ITEMS_ATTENDANCE_LOGISTICS = [
         accent: { color: '#d4a34e', bg: '#fffdf0' },
       },
     ],
-  },
-  {
+  }),
+  withAppUsersChild({
     label: 'Contractor Attendance',
     path: '/contractor-attendance',
     icon: faFileExcel,
@@ -84,8 +85,8 @@ export const NAV_ITEMS_ATTENDANCE_LOGISTICS = [
     userPermission: 'contractorAttendance',
     roles: [ROLES.ADMIN, ROLES.USER],
     accent: { color: '#b45309', bg: '#fffbeb' },
-  },
-  {
+  }),
+  withAppUsersChild({
     label: 'Shipping Control',
     path: '/shipping',
     icon: faTruck,
@@ -103,8 +104,8 @@ export const NAV_ITEMS_ATTENDANCE_LOGISTICS = [
       roles: [ROLES.ADMIN, ROLES.USER],
       accent: { color: '#0f766e', bg: '#ccfbf1' },
     })),
-  },
-  {
+  }),
+  withAppUsersChild({
     label: 'Import Control',
     path: '/import-control',
     icon: faBoxOpen,
@@ -122,5 +123,5 @@ export const NAV_ITEMS_ATTENDANCE_LOGISTICS = [
       roles: [ROLES.ADMIN, ROLES.USER],
       accent: { color: '#0369a1', bg: '#e0f2fe' },
     })),
-  },
-];
+  }),
+].flat();

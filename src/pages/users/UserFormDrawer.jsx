@@ -25,6 +25,7 @@ import RHFSelect from '../../components/common/FormFields/RHFSelect';
 import { ROLES, USER_STATUS, ADMIN_TYPES, ADMIN_TYPE_LABELS, GENDER, APP_ACCESS_OPTIONS, ACCOUNT_LEVEL } from '../../utils/constants';
 import { formatDate } from '../../utils/formatters';
 import { useAuth } from '../../hooks/useAuth';
+import { defaultAppAccess, resolveAppOptions, syncAppAccessForLevel } from './userFormAppOptions';
 
 const ACCOUNT_LEVEL_OPTIONS = [
   { value: ACCOUNT_LEVEL.USER, label: 'User (Field Engineer / Salesperson)' },
@@ -125,7 +126,7 @@ function appAccessFromUser(user) {
   return 'complaints';
 }
 
-export default function UserFormDrawer({ open, mode = 'create', user, onClose, onSubmit, submitting }) {
+export default function UserFormDrawer({ open, mode = 'create', user, onClose, onSubmit, submitting, lockedApp = null }) {
   const isEdit = mode === 'edit';
   const readOnly = mode === 'view';
   const { isPlatformOwner, isSuperAdmin, permissions } = useAuth();
@@ -144,7 +145,7 @@ export default function UserFormDrawer({ open, mode = 'create', user, onClose, o
       mobileNumber: '',
       gender: GENDER.MALE,
       accountLevel: ACCOUNT_LEVEL.USER,
-      appAccess: 'COMPLAINTS',
+      appAccess: defaultAppAccess(lockedApp, 'COMPLAINTS'),
     },
   });
 
@@ -157,7 +158,7 @@ export default function UserFormDrawer({ open, mode = 'create', user, onClose, o
         mobileNumber: user?.mobileNumber || '',
         gender: user?.gender || GENDER.MALE,
         accountLevel: accountLevelFromUser(user),
-        appAccess: user ? appAccessFromUser(user) : 'COMPLAINTS',
+        appAccess: defaultAppAccess(lockedApp, user ? appAccessFromUser(user) : 'COMPLAINTS'),
       });
       setImageFile(null);
       setImagePreview(user?.profileImage?.url || '');
@@ -174,7 +175,7 @@ export default function UserFormDrawer({ open, mode = 'create', user, onClose, o
       }
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open, user]);
+  }, [open, user, lockedApp]);
 
   const accountLevel = methods.watch('accountLevel');
 
@@ -187,33 +188,12 @@ export default function UserFormDrawer({ open, mode = 'create', user, onClose, o
   }, [isPlatformOwner, isSuperAdmin, permissions]);
 
   useEffect(() => {
-    const app = methods.getValues('appAccess');
-    if (accountLevel === ACCOUNT_LEVEL.USER && !['COMPLAINTS', 'ATTENDANCE', 'PROJECTS'].includes(app)) {
-      methods.setValue('appAccess', 'COMPLAINTS');
-      return;
-    }
-    if (accountLevel === ACCOUNT_LEVEL.USER) return;
-    if (accountLevel === ACCOUNT_LEVEL.SUPER_ADMIN && isPlatformOwner && app === 'ALL') return;
-    const mapped =
-      app === 'ATTENDANCE' ? 'attendance' : app === 'PROJECTS' ? 'projects' : app === 'COMPLAINTS' || app === 'ALL' ? 'complaints' : app;
-    const allowed = adminAppOptions.map((opt) => opt.value);
-    if (!allowed.includes(mapped)) {
-      methods.setValue('appAccess', allowed[0] || 'complaints');
-    } else if (mapped !== app) {
-      methods.setValue('appAccess', mapped);
-    }
-  }, [accountLevel, adminAppOptions, isPlatformOwner, methods]);
+    syncAppAccessForLevel({ accountLevel, methods, adminAppOptions, isPlatformOwner, lockedApp });
+  }, [accountLevel, adminAppOptions, isPlatformOwner, methods, lockedApp]);
 
-  const appOptions =
-    accountLevel === ACCOUNT_LEVEL.SUPER_ADMIN && isPlatformOwner
-      ? [{ value: 'ALL', label: 'All Apps' }, ...APP_ACCESS_OPTIONS]
-      : accountLevel === ACCOUNT_LEVEL.USER
-        ? [
-          { value: 'COMPLAINTS', label: 'Complaint Resolution (Field Engineer)' },
-          { value: 'ATTENDANCE', label: 'Attendance System (Field Salesperson)' },
-          { value: 'PROJECTS', label: 'Projects & Installation (Site Installer)' },
-        ]
-        : adminAppOptions;
+  const appOptions = resolveAppOptions({
+    accountLevel, isPlatformOwner, adminAppOptions, lockedApp,
+  });
 
   const submit = (values) => {
     const formData = new FormData();
@@ -233,6 +213,8 @@ export default function UserFormDrawer({ open, mode = 'create', user, onClose, o
     if (!isEdit) {
       formData.append('email', values.email);
       formData.append('password', values.password);
+    } else if (isPlatformOwner) {
+      formData.append('email', values.email);
     }
     if (imageFile) formData.append('profileImage', imageFile);
 
@@ -402,7 +384,7 @@ export default function UserFormDrawer({ open, mode = 'create', user, onClose, o
             <FormProvider {...methods}>
               <Stack component="form" id="user-form" spacing={2} onSubmit={methods.handleSubmit(submit)}>
                 <RHFTextField name="name" label="Name" />
-                <RHFTextField name="email" label="Email" disabled={isEdit} />
+                <RHFTextField name="email" label="Email" disabled={isEdit && !isPlatformOwner} />
                 {!isEdit && <RHFTextField name="password" label="Password" type="password" />}
                 <RHFTextField name="mobileNumber" label="Mobile Number" />
                 <RHFSelect name="gender" label="Gender" options={GENDER_OPTIONS} />
@@ -415,7 +397,7 @@ export default function UserFormDrawer({ open, mode = 'create', user, onClose, o
                       : ACCOUNT_LEVEL_OPTIONS.filter((opt) => opt.value !== ACCOUNT_LEVEL.SUPER_ADMIN)
                   }
                 />
-                <RHFSelect name="appAccess" label="App" options={appOptions} />
+                <RHFSelect name="appAccess" label="App" options={appOptions} disabled={Boolean(lockedApp)} />
 
                 {(
                   <Box

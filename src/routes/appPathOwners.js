@@ -17,6 +17,13 @@ const APP_PATH_OWNERS = [
   { prefix: '/payflow-requests', permission: 'payflowUser' },
   { prefix: '/payflow', permission: 'payflow' },
   { prefix: '/sales-travel-requests', permission: 'salesTravelRequests' },
+  { prefix: '/projects', permission: 'projects' },
+  { prefix: '/tenders', permission: 'tenders' },
+  { prefix: '/inspections', permission: 'inspections' },
+  { prefix: '/financial-documents', permission: 'financialDocuments' },
+  { prefix: '/billing', permission: 'billing' },
+  { prefix: '/accounts', permission: 'accounts' },
+  { prefix: '/atlanta-payments', permission: 'atlantaPayments' },
 ];
 
 export function pathOwnerPermission(path) {

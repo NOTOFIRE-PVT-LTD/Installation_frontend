@@ -9,6 +9,7 @@ import { backOfficeRouteNodes } from './AppRoutesBackOffice';
 import { dashboardComplaintRouteNodes } from './AppRoutesDashboardComplaints';
 import { projectsReportsRouteNodes } from './AppRoutesProjectsReports';
 import { payflowRouteNodes } from './AppRoutesPayflow';
+import { appUsersRouteNodes } from './AppRoutesAppUsers';
 
 export const protectedRouteNodes = (
   <Route element={<ProtectedRoute />}>
@@ -19,6 +20,7 @@ export const protectedRouteNodes = (
       {projectsReportsRouteNodes}
       {backOfficeRouteNodes}
       {payflowRouteNodes}
+      {appUsersRouteNodes}
     </Route>
 
     <Route

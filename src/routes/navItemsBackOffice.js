@@ -22,41 +22,42 @@ import {
 } from '@fortawesome/free-solid-svg-icons';
 import { ROLES } from '../utils/constants';
 import { LEADTRACK_TABS } from '../pages/leadTrack/leadTrackTabs';
+import { withAppUsersChild } from './appUsersNav';
 
 /** Projects, finance, inventory, and admin tools. */
 export const NAV_ITEMS_BACK_OFFICE = [
-  {
+  withAppUsersChild({
     label: 'Projects',
     path: '/projects',
     icon: faFolderOpen,
     permission: 'projects',
     roles: [ROLES.ADMIN, ROLES.USER],
     accent: { color: '#14b8a6', bg: '#e6fffb' },
-  },
-  {
+  }),
+  withAppUsersChild({
     label: 'Tender',
     path: '/tenders',
     icon: faFileContract,
     permission: 'tenders',
     roles: [ROLES.ADMIN],
     accent: { color: '#f59e0b', bg: '#fff7ed' },
-  },
-  {
+  }),
+  withAppUsersChild({
     label: 'Inspection',
     path: '/inspections',
     icon: faClipboardList,
     permission: 'inspections',
     roles: [ROLES.ADMIN],
     accent: { color: '#ef4444', bg: '#fef2f2' },
-  },
-  {
+  }),
+  withAppUsersChild({
     label: 'Financial Document',
     path: '/financial-documents',
     icon: faFileInvoiceDollar,
     permission: 'financialDocuments',
     roles: [ROLES.ADMIN],
     accent: { color: '#0d9488', bg: '#f0fdfa' },
-  },
+  }),
   {
     label: 'Call Letter',
     path: '/call-letters',
@@ -65,14 +66,14 @@ export const NAV_ITEMS_BACK_OFFICE = [
     roles: [ROLES.ADMIN],
     accent: { color: '#2563eb', bg: '#eff6ff' },
   },
-  {
+  withAppUsersChild({
     label: 'Billing',
     path: '/billing',
     icon: faReceipt,
     permission: 'billing',
     roles: [ROLES.ADMIN],
     accent: { color: '#c2410c', bg: '#fff7ed' },
-  },
+  }),
   {
     label: 'Quotations',
     path: '/quotations',
@@ -97,14 +98,14 @@ export const NAV_ITEMS_BACK_OFFICE = [
     roles: [ROLES.ADMIN],
     accent: { color: '#0e7490', bg: '#ecfeff' },
   },
-  {
+  withAppUsersChild({
     label: 'Atlanta Payments',
     path: '/atlanta-payments',
     icon: faMoneyBillWave,
     permission: 'atlantaPayments',
     roles: [ROLES.ADMIN, ROLES.USER],
     accent: { color: '#dc2626', bg: '#fef2f2' },
-  },
+  }),
   {
     label: 'Items Master',
     path: '/items-master',
@@ -129,14 +130,14 @@ export const NAV_ITEMS_BACK_OFFICE = [
     roles: [ROLES.ADMIN],
     accent: { color: '#0284c7', bg: '#e0f2fe' },
   },
-  {
+  withAppUsersChild({
     label: 'Accounts',
     path: '/accounts',
     icon: faBuildingColumns,
     permission: 'accounts',
     roles: [ROLES.ADMIN],
     accent: { color: '#7c3aed', bg: '#f3ecff' },
-  },
+  }),
   {
     label: 'Approvals',
     path: '/approvals',
@@ -170,15 +171,15 @@ export const NAV_ITEMS_BACK_OFFICE = [
     roles: [ROLES.ADMIN, ROLES.USER],
     accent: { color: '#6366f1', bg: '#eef2ff' },
   },
-  {
+  withAppUsersChild({
     label: 'Payflow',
     path: '/payflow',
     icon: faWallet,
     permission: 'payflow',
     roles: [ROLES.ADMIN],
     accent: { color: '#059669', bg: '#ecfdf5' },
-  },
-  {
+  }),
+  withAppUsersChild({
     label: 'Payment Requests',
     path: '/payflow-requests',
     icon: faMoneyBillWave,
@@ -186,8 +187,8 @@ export const NAV_ITEMS_BACK_OFFICE = [
     userPermission: 'payflowUser',
     roles: [ROLES.ADMIN, ROLES.USER],
     accent: { color: '#10b981', bg: '#d1fae5' },
-  },
-  {
+  }),
+  withAppUsersChild({
     label: 'Sales Travel Request',
     path: '/sales-travel-requests',
     icon: faPlaneDeparture,
@@ -195,7 +196,7 @@ export const NAV_ITEMS_BACK_OFFICE = [
     userPermission: 'salesTravelRequests',
     roles: [ROLES.ADMIN, ROLES.USER],
     accent: { color: '#6366f1', bg: '#eef2ff' },
-  },
+  }),
   {
     label: 'LeadTrack',
     path: '/lead-track',
@@ -215,4 +216,4 @@ export const NAV_ITEMS_BACK_OFFICE = [
       accent: { color: '#563310', bg: '#FAE2B4' },
     })),
   },
-];
+].flat();

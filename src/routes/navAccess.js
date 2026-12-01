@@ -47,11 +47,6 @@ export function navAppSection(item) {
   return item?.label || null;
 }
 
-function expandSuperAdminItem(item, user, permissions) {
-  if (!isNavItemAllowed(item, user, permissions)) return [];
-  return [item];
-}
-
 function expandSidebarChildren(item, user, permissions) {
   const kids = item.children.filter((child) => isNavItemAllowed(child, user, permissions));
   if (kids.length) {
@@ -60,7 +55,8 @@ function expandSidebarChildren(item, user, permissions) {
   return null;
 }
 
-function expandRegularNavItem(item, user, permissions) {
+/** Flatten expandChildrenInSidebar kids (e.g. app home + Users) for every role. */
+function expandNavItem(item, user, permissions) {
   if (!isNavItemAllowed(item, user, permissions)) return [];
   if (item.expandChildrenInSidebar && item.children?.length) {
     const expandedKids = expandSidebarChildren(item, user, permissions);
@@ -79,9 +75,7 @@ function stripSingleAppSections(expanded) {
 
 export function expandNavItems(items, user, permissions) {
   const superAdmin = isSuperAdminUser(user);
-  const expanded = items.flatMap((item) =>
-    superAdmin ? expandSuperAdminItem(item, user, permissions) : expandRegularNavItem(item, user, permissions)
-  );
+  const expanded = items.flatMap((item) => expandNavItem(item, user, permissions));
   if (superAdmin) return expanded;
   return stripSingleAppSections(expanded);
 }
@@ -139,6 +133,12 @@ export function flattenNavItems(items = NAV_ITEMS) {
   return items.flatMap((item) => [item, ...(item.children || [])]);
 }
 
+/** Per-app Users routes (`/sales-travel-requests/users`); keep global `/users` on hub. */
+export function isPerAppUsersPath(path) {
+  const p = String(path || '').split('?')[0];
+  return p !== '/users' && p.endsWith('/users');
+}
+
 /** Top-level Workspace apps shown on /home (excludes hub/portal/nested routes). */
 export function listWorkspaceApps(user, permissions) {
   return NAV_ITEMS.filter(
@@ -147,6 +147,7 @@ export function listWorkspaceApps(user, permissions) {
       item.path !== '/apps' &&
       !item.bothAppsOnly &&
       !item.path.includes('?') &&
+      !isPerAppUsersPath(item.path) &&
       item.path !== '/complaints/desk' &&
       isNavItemAllowed(item, user, permissions),
   );

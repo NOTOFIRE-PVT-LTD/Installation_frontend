@@ -57,7 +57,7 @@ export default function SalesTravelRequestsPage() {
   const isOwnOnly = !isAdmin || Boolean(user?.permissions?.salesTravelRequestsOwnOnly);
   const isAdminView = !isOwnOnly;
 
-  const [formState, setFormState] = useState({ open: true, request: null });
+  const [formState, setFormState] = useState({ open: false, request: null });
   const [detailRequest, setDetailRequest] = useState(null);
   const [rows, setRows] = useState([]);
   const [total, setTotal] = useState(0);
@@ -218,23 +218,25 @@ export default function SalesTravelRequestsPage() {
           </Typography>
         </Box>
 
-        <Button
-          variant="contained"
-          startIcon={<AddIcon />}
-          onClick={() => setFormState({ open: true, request: null })}
-          sx={{
-            borderRadius: '10px',
-            px: 2.25,
-            py: 1,
-            textTransform: 'none',
-            fontWeight: 600,
-            bgcolor: BLUE,
-            boxShadow: 'none',
-            '&:hover': { bgcolor: '#0b5ed7', boxShadow: 'none' },
-          }}
-        >
-          New Request
-        </Button>
+        {!formState.open && (
+          <Button
+            variant="contained"
+            startIcon={<AddIcon />}
+            onClick={() => setFormState({ open: true, request: null })}
+            sx={{
+              borderRadius: '10px',
+              px: 2.25,
+              py: 1,
+              textTransform: 'none',
+              fontWeight: 600,
+              bgcolor: BLUE,
+              boxShadow: 'none',
+              '&:hover': { bgcolor: '#0b5ed7', boxShadow: 'none' },
+            }}
+          >
+            New Request
+          </Button>
+        )}
       </Stack>
 
       {/* Inline Travel Request Form */}
