@@ -203,13 +203,21 @@ export const SOURCE_OPTIONS = [
   { value: 'QR', label: 'QR Scan' },
 ];
 
+/** Workspace is mounted at VITE_BASE_PATH (e.g. /ws/) — public QR must include it. */
+function workspacePublicBase() {
+  const base = String(import.meta.env.BASE_URL || '/').replace(/\/$/, '');
+  return base;
+}
+
 export function publicComplaintLink() {
-  if (typeof window === 'undefined') return COMPLAINT_PUBLIC_PATH;
-  return `${window.location.origin}${COMPLAINT_PUBLIC_PATH}`;
+  const path = `${workspacePublicBase()}${COMPLAINT_PUBLIC_PATH}` || COMPLAINT_PUBLIC_PATH;
+  if (typeof window === 'undefined') return path;
+  return `${window.location.origin}${path}`;
 }
 
 export function publicTrackLink(ticketNumber = '') {
   const query = ticketNumber ? `?ticket=${encodeURIComponent(ticketNumber)}` : '';
-  if (typeof window === 'undefined') return `${COMPLAINT_TRACK_PATH}${query}`;
-  return `${window.location.origin}${COMPLAINT_TRACK_PATH}${query}`;
+  const path = `${workspacePublicBase()}${COMPLAINT_TRACK_PATH}${query}` || `${COMPLAINT_TRACK_PATH}${query}`;
+  if (typeof window === 'undefined') return path;
+  return `${window.location.origin}${path}`;
 }

@@ -205,7 +205,6 @@ export default function UserFormDrawer({ open, mode = 'create', user, onClose, o
     formData.append('mobileNumber', values.mobileNumber);
     formData.append('gender', values.gender);
     formData.append('accountLevel', values.accountLevel);
-    formData.append('appAccess', values.appAccess);
     if (values.accountLevel === ACCOUNT_LEVEL.USER) {
       formData.append('role', ROLES.USER);
       const app = String(values.appAccess || 'COMPLAINTS').toUpperCase();
@@ -213,6 +212,11 @@ export default function UserFormDrawer({ open, mode = 'create', user, onClose, o
       formData.append('jobRole', app === 'ATTENDANCE' ? 'SALESPERSON' : 'INSTALLER');
     } else {
       formData.append('role', ROLES.ADMIN);
+      let app = String(values.appAccess || 'complaints');
+      if (app === 'ATTENDANCE') app = 'attendance';
+      else if (app === 'PROJECTS') app = 'projects';
+      else if (app === 'COMPLAINTS') app = 'complaints';
+      formData.append('appAccess', app);
     }
     if (!isEdit) {
       formData.append('email', values.email);
