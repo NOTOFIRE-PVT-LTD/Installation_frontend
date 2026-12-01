@@ -1,13 +1,72 @@
+import { useState } from 'react';
 import { Controller } from 'react-hook-form';
-import Autocomplete from '@mui/material/Autocomplete';
+import Autocomplete, { createFilterOptions } from '@mui/material/Autocomplete';
 import Box from '@mui/material/Box';
+import Button from '@mui/material/Button';
 import MenuItem from '@mui/material/MenuItem';
+import Stack from '@mui/material/Stack';
 import TextField from '@mui/material/TextField';
-import Typography from '@mui/material/Typography';
-import { computeBalanceAmount, formatInr, isAdvancePayment } from './payflowRequestConfig';
+import AddIcon from '@mui/icons-material/Add';
 
 const LABEL_SX = { '& .MuiInputLabel-root': { fontWeight: 600 } };
-const MONEY_GRID_SX = { display: 'grid', gap: 2, gridTemplateColumns: { xs: '1fr', sm: 'repeat(3, 1fr)' } };
+const defaultFilter = createFilterOptions();
+
+const QUICK_ADD_LINK_SX = {
+  '&&&': {
+    minHeight: '22px !important',
+    padding: '0 4px !important',
+    border: 'none !important',
+    background: 'transparent !important',
+    boxShadow: 'none !important',
+    color: '#2563eb !important',
+    fontSize: '0.72rem !important',
+    fontWeight: '600 !important',
+    textTransform: 'none !important',
+    justifyContent: 'flex-start',
+  },
+  '&&&::before': { display: 'none' },
+  '&&& .MuiSvgIcon-root': { color: '#2563eb !important', fontSize: 14, filter: 'none !important' },
+  '&&&:hover': { background: 'rgba(37, 99, 235, 0.08) !important', boxShadow: 'none !important' },
+};
+
+function appendQuickAddOption(options, params, singular) {
+  const filtered = defaultFilter(options, params);
+  const typed = (params.inputValue || '').trim();
+  const exists = options.some((opt) => String(opt).toLowerCase() === typed.toLowerCase());
+  if (!exists) {
+    filtered.push({
+      __addNew: true,
+      inputValue: typed,
+      label: typed ? `Add "${typed.toUpperCase()}" as new ${singular}` : `Add New ${singular}`,
+    });
+  }
+  return filtered;
+}
+
+function renderQuickAddOption(props, option) {
+  const { key, ...rest } = props;
+  if (typeof option === 'object' && option?.__addNew) {
+    return (
+      <li key={key} {...rest}>
+        <Stack direction="row" alignItems="center" spacing={0.75} sx={{ color: '#2563eb', fontWeight: 600 }}>
+          <AddIcon sx={{ fontSize: 16 }} />
+          <span>{option.label}</span>
+        </Stack>
+      </li>
+    );
+  }
+  return <li key={key} {...rest}>{String(option)}</li>;
+}
+
+function QuickAddActionRow({ label, onClick }) {
+  return (
+    <Box sx={{ mt: 0.35, display: 'flex', justifyContent: 'flex-end' }}>
+      <Button size="small" startIcon={<AddIcon />} onClick={onClick} sx={QUICK_ADD_LINK_SX}>
+        {label}
+      </Button>
+    </Box>
+  );
+}
 
 export function FormTextField({ control, name, label, extra = {} }) {
   const { helperText: extraHelper, slotProps: extraSlots, ...restExtra } = extra;
@@ -58,118 +117,100 @@ export function FormSelectField({ control, name, label, items, required = false,
   );
 }
 
-export function FormComboField({ control, name, label, options, placeholder, required = true }) {
+export function FormComboField({ control, name, label, options, placeholder, required = true, addLabel, onQuickAdd }) {
+  const singular = addLabel || label;
+  const [typedText, setTypedText] = useState('');
   return (
     <Controller
       name={name}
       control={control}
       render={({ field, fieldState: { error } }) => (
-        <Autocomplete
-          options={options || []}
-          value={field.value || null}
-          onChange={(_, v) => field.onChange(v || '')}
-          renderInput={(params) => (
-            <TextField
-              {...params}
-              label={label}
-              required={required}
-              placeholder={placeholder}
-              size="small"
-              error={Boolean(error)}
-              helperText={error?.message}
-              sx={LABEL_SX}
-              slotProps={{ inputLabel: { shrink: true } }}
-            />
+        <Box>
+          <Autocomplete
+            options={options || []}
+            value={field.value || null}
+            getOptionLabel={(opt) => (typeof opt === 'object' ? opt?.label || '' : String(opt || ''))}
+            filterOptions={onQuickAdd ? (opts, params) => appendQuickAddOption(opts, params, singular) : undefined}
+            renderOption={onQuickAdd ? renderQuickAddOption : undefined}
+            onInputChange={(_, val, reason) => {
+              if (reason === 'input') setTypedText(val);
+              if (reason === 'clear') setTypedText('');
+            }}
+            onChange={(_, v) => {
+              if (typeof v === 'object' && v?.__addNew) {
+                onQuickAdd?.(v.inputValue || typedText);
+                return;
+              }
+              setTypedText('');
+              field.onChange(v || '');
+            }}
+            renderInput={(params) => (
+              <TextField
+                {...params}
+                label={label}
+                required={required}
+                placeholder={placeholder}
+                size="small"
+                error={Boolean(error)}
+                helperText={error?.message}
+                sx={LABEL_SX}
+                slotProps={{ inputLabel: { shrink: true } }}
+              />
+            )}
+          />
+          {onQuickAdd && (
+            <QuickAddActionRow label={`Add New ${singular}`} onClick={() => onQuickAdd(typedText || field.value || '')} />
           )}
-        />
+        </Box>
       )}
     />
   );
 }
 
-export function VendorAutocompleteField({ control, vendorOptions, onVendorInput }) {
+export function VendorAutocompleteField({ control, vendorOptions, onVendorInput, onQuickAddVendor }) {
+  const names = vendorOptions.map((v) => v.name);
   return (
     <Controller
       name="vendor"
       control={control}
       render={({ field, fieldState: { error } }) => (
-        <Autocomplete
-          freeSolo
-          options={vendorOptions.map((v) => v.name)}
-          inputValue={field.value}
-          onInputChange={(_, v) => onVendorInput(v)}
-          renderInput={(params) => (
-            <TextField
-              {...params}
-              label="Vendor Name"
-              required
-              placeholder="Type to search vendors..."
-              size="small"
-              error={Boolean(error)}
-              helperText={error?.message || 'Type to search vendors or add new one'}
-              sx={LABEL_SX}
-              slotProps={{ inputLabel: { shrink: true } }}
-            />
+        <Box>
+          <Autocomplete
+            freeSolo
+            options={names}
+            inputValue={field.value}
+            getOptionLabel={(opt) => (typeof opt === 'object' ? opt?.label || '' : String(opt || ''))}
+            filterOptions={(opts, params) => appendQuickAddOption(opts, params, 'Vendor')}
+            renderOption={renderQuickAddOption}
+            onInputChange={(_, v, reason) => {
+              if (reason !== 'reset') onVendorInput(v);
+            }}
+            onChange={(_, v) => {
+              if (typeof v === 'object' && v?.__addNew) {
+                onQuickAddVendor?.(v.inputValue || field.value || '');
+                return;
+              }
+              if (typeof v === 'string') onVendorInput(v);
+            }}
+            renderInput={(params) => (
+              <TextField
+                {...params}
+                label="Vendor Name"
+                required
+                placeholder="Type to search vendors..."
+                size="small"
+                error={Boolean(error)}
+                helperText={error?.message || 'Type to search vendors or add new one'}
+                sx={LABEL_SX}
+                slotProps={{ inputLabel: { shrink: true } }}
+              />
+            )}
+          />
+          {onQuickAddVendor && (
+            <QuickAddActionRow label="Add New Vendor" onClick={() => onQuickAddVendor(field.value || '')} />
           )}
-        />
+        </Box>
       )}
     />
-  );
-}
-
-function balanceHelperText(balance, advance) {
-  if (balance < 0 && advance) return 'Advance credit (Total Outstanding − Payment)';
-  if (balance < 0) return 'Exceeds Total Outstanding Amount';
-  return 'Remaining balance (Total Outstanding − Payment)';
-}
-
-export function AmountFlowSection({ control, totalOutstanding, amount, payAgainst }) {
-  const hasInputs = totalOutstanding !== '' || amount !== '';
-  const balance = computeBalanceAmount(totalOutstanding, amount);
-  const advance = isAdvancePayment(payAgainst);
-  const exceedsNonAdvance = !advance && balance < 0 && hasInputs;
-
-  return (
-    <Box sx={{ bgcolor: 'action.hover', borderRadius: 2, p: 2, border: '1px solid', borderColor: 'divider' }}>
-      <Typography variant="body2" sx={{ fontWeight: 700, mb: 1.5 }}>
-        Amount Summary (Total Outstanding → Payment → Balance)
-      </Typography>
-      <Box sx={MONEY_GRID_SX}>
-        <FormTextField
-          control={control}
-          name="totalOutstanding"
-          label="Total Outstanding Amount (₹)"
-          extra={{
-            type: 'number',
-            required: true,
-            placeholder: '0',
-            helperText: advance ? 'Enter 0 if Advance with no prior outstanding' : undefined,
-            slotProps: { inputLabel: { shrink: true }, htmlInput: { min: 0, step: 'any' } },
-          }}
-        />
-        <FormTextField
-          control={control}
-          name="amount"
-          label="Payment Amount (₹)"
-          extra={{
-            type: 'number',
-            required: true,
-            placeholder: 'Enter amount',
-            slotProps: { inputLabel: { shrink: true }, htmlInput: { min: 0, step: 'any' } },
-          }}
-        />
-        <TextField
-          label="Balance Amount (₹)"
-          size="small"
-          fullWidth
-          value={hasInputs ? formatInr(balance) : '₹0'}
-          disabled
-          error={exceedsNonAdvance}
-          helperText={balanceHelperText(balance, advance)}
-          sx={LABEL_SX}
-          slotProps={{ inputLabel: { shrink: true } }}
-        />
-      </Box>
-    </Box>
   );
 }

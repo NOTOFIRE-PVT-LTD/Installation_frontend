@@ -25,8 +25,8 @@ export const PAYFLOW_TABS = [
       },
       {
         name: 'ifscCode',
-        label: 'IFSC Code',
-        placeholder: 'Enter IFSC code',
+        label: 'IFSC Code / Swift Code',
+        placeholder: 'e.g., HDFC0001234 or SWIFT code',
         helper: 'Alphanumeric values are allowed (8-11 characters)',
         uppercase: true,
         pattern: /^[A-Z0-9]{8,11}$/,
@@ -41,8 +41,15 @@ export const PAYFLOW_TABS = [
     singular: 'Category',
     subtitle: 'Manage your categories',
     fields: [
-      { name: 'name', label: 'Category Name', placeholder: 'Enter category name', required: true },
-      { name: 'description', label: 'Description', placeholder: 'Enter category description' },
+      {
+        name: 'name',
+        label: 'Category Name',
+        placeholder: 'Enter category name',
+        helper: 'Category name will be automatically converted to uppercase',
+        uppercase: true,
+        required: true,
+      },
+      { name: 'description', label: 'Description', placeholder: 'Enter description' },
     ],
   },
   {
@@ -51,8 +58,15 @@ export const PAYFLOW_TABS = [
     singular: 'Subcategory',
     subtitle: 'Manage your subcategories',
     fields: [
-      { name: 'name', label: 'Subcategory Name', placeholder: 'Enter subcategory name', required: true },
-      { name: 'description', label: 'Description', placeholder: 'Enter subcategory description' },
+      {
+        name: 'name',
+        label: 'Subcategory Name',
+        placeholder: 'Enter subcategory name',
+        helper: 'Subcategory name will be automatically converted to uppercase',
+        uppercase: true,
+        required: true,
+      },
+      { name: 'description', label: 'Description', placeholder: 'Enter description' },
     ],
   },
   {

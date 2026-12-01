@@ -10,7 +10,6 @@ import DialogTitle from '@mui/material/DialogTitle';
 import IconButton from '@mui/material/IconButton';
 import Stack from '@mui/material/Stack';
 import CloseIcon from '@mui/icons-material/Close';
-import { payflowApi, payflowRequestApi } from '../../api/payflowApi';
 import { uploadFileToCloudinary } from '../../utils/cloudinaryUpload';
 import { useAppDispatch } from '../../app/hooks';
 import { showSnackbar } from '../../features/ui/uiSlice';
@@ -24,64 +23,27 @@ import {
 import {
   EMPTY_REQUEST_FORM,
   MAX_FILE_MB,
-  PAYFLOW_FORM_MASTERS,
   buildRequestPayload,
   payflowRequestSchema,
 } from './payflowRequestFormSchema';
-import {
-  AmountFlowSection,
-  FormComboField,
-  FormSelectField,
-  FormTextField,
-  VendorAutocompleteField,
-} from './PayflowRequestFields';
+import { FormComboField, FormSelectField, FormTextField, VendorAutocompleteField } from './PayflowRequestFields';
+import PayflowAmountSection from './PayflowAmountSection';
 import { AttachmentsFieldSection, BillsFieldSection } from './PayflowBillsAttachmentsSection';
+import PayflowQuickAddModal from './PayflowQuickAddModal';
+import { usePayflowDrawerOptions } from './usePayflowDrawerOptions';
 
 const GRID_SX = { display: 'grid', gap: 2.5, gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' } };
 
-function usePayflowDrawerOptions(open) {
-  const [options, setOptions] = useState({});
-  const [users, setUsers] = useState([]);
-  const [vendorOptions, setVendorOptions] = useState([]);
-  const vendorTimer = useRef(null);
-
-  const searchVendors = (term) => {
-    clearTimeout(vendorTimer.current);
-    vendorTimer.current = setTimeout(async () => {
-      try {
-        const { data } = await payflowApi.list('vendors', { pageSize: 20, search: term || undefined });
-        setVendorOptions(data.data);
-      } catch {
-        // typed vendors are still accepted as new entries
-      }
-    }, 250);
-  };
-
-  useEffect(() => {
-    if (!open) return undefined;
-    searchVendors('');
-    PAYFLOW_FORM_MASTERS.forEach(async ([resource, key]) => {
-      try {
-        const { data } = await payflowApi.list(resource, { pageSize: 100 });
-        setOptions((prev) => ({ ...prev, [key]: data.data.map((d) => d.name) }));
-      } catch {
-        // master lists are optional helpers
-      }
-    });
-    payflowRequestApi.userOptions().then(({ data }) => setUsers(data.data)).catch(() => {});
-    return () => clearTimeout(vendorTimer.current);
-  }, [open]);
-
-  return { options, users, vendorOptions, searchVendors };
-}
-
-function RequestDetailsGrid({ control, options, users, vendorOptions, vendorMatch, isNewVendor, onVendorInput }) {
+function RequestDetailsGrid({ control, options, users, vendorOptions, vendorMatch, isNewVendor, onVendorInput, onOpenQuickAdd }) {
   const userOpts = users.map((u) => ({ value: u._id, label: u.name }));
   return (
     <Box sx={GRID_SX}>
-      <Box>
-        <VendorAutocompleteField control={control} vendorOptions={vendorOptions} onVendorInput={onVendorInput} />
-      </Box>
+      <VendorAutocompleteField
+        control={control}
+        vendorOptions={vendorOptions}
+        onVendorInput={onVendorInput}
+        onQuickAddVendor={(typed) => onOpenQuickAdd('vendors', typed)}
+      />
       <FormTextField
         control={control}
         name="vendorAccountNumber"
@@ -96,8 +58,24 @@ function RequestDetailsGrid({ control, options, users, vendorOptions, vendorMatc
       />
       <FormComboField control={control} name="company" label="Company" options={options.company} placeholder="Select Company" />
       <FormComboField control={control} name="branch" label="Company Branch" options={options.branch} placeholder="Select Branch" />
-      <FormComboField control={control} name="category" label="Category" options={options.category} placeholder="Type to search categories..." />
-      <FormComboField control={control} name="subcategory" label="Sub-category" options={options.subcategory} placeholder="Type to search sub-categories..." />
+      <FormComboField
+        control={control}
+        name="category"
+        label="Category"
+        addLabel="Category"
+        options={options.category}
+        placeholder="Type to search categories..."
+        onQuickAdd={(typed) => onOpenQuickAdd('categories', typed)}
+      />
+      <FormComboField
+        control={control}
+        name="subcategory"
+        label="Sub-category"
+        addLabel="Subcategory"
+        options={options.subcategory}
+        placeholder="Type to search sub-categories..."
+        onQuickAdd={(typed) => onOpenQuickAdd('subcategories', typed)}
+      />
       <FormSelectField control={control} name="itemType" label="Item Type" items={ITEM_TYPE_OPTIONS} required />
       <FormSelectField control={control} name="bankName" label="Bank Name" items={BANK_OPTIONS} required />
       <FormSelectField control={control} name="paymentMode" label="Payment Mode" items={PAYMENT_MODE_OPTIONS} required />
@@ -135,8 +113,9 @@ async function uploadAttachments(files) {
 
 export default function PayflowRequestFormDrawer({ open, submitting, onClose, onSubmit }) {
   const dispatch = useAppDispatch();
-  const { options, users, vendorOptions, searchVendors } = usePayflowDrawerOptions(open);
+  const { options, users, vendorOptions, searchVendors, addVendorOption, addMasterOption } = usePayflowDrawerOptions(open);
   const [vendorMatch, setVendorMatch] = useState(null);
+  const [quickAdd, setQuickAdd] = useState(null);
   const [files, setFiles] = useState([]);
   const [uploading, setUploading] = useState(false);
   const fileInput = useRef(null);
@@ -152,6 +131,7 @@ export default function PayflowRequestFormDrawer({ open, submitting, onClose, on
     reset(EMPTY_REQUEST_FORM);
     setFiles([]);
     setVendorMatch(null);
+    setQuickAdd(null);
   }, [open, reset]);
 
   useEffect(() => {
@@ -166,6 +146,21 @@ export default function PayflowRequestFormDrawer({ open, submitting, onClose, on
     setValue('vendorAccountNumber', match ? match.accountNumber : '');
     setValue('vendorIfsc', match ? match.ifscCode : '');
     searchVendors(text);
+  };
+
+  const handleQuickCreated = (resource, created) => {
+    if (resource === 'vendors') {
+      addVendorOption(created);
+      setVendorMatch(created);
+      setValue('vendor', created.name, { shouldValidate: true });
+      setValue('isNewVendor', false);
+      setValue('vendorAccountNumber', created.accountNumber || '', { shouldValidate: true });
+      setValue('vendorIfsc', created.ifscCode || '', { shouldValidate: true });
+      return;
+    }
+    const fieldKey = resource === 'categories' ? 'category' : 'subcategory';
+    addMasterOption(fieldKey, created.name);
+    setValue(fieldKey, created.name, { shouldValidate: true });
   };
 
   const addFiles = (e) => {
@@ -191,27 +186,45 @@ export default function PayflowRequestFormDrawer({ open, submitting, onClose, on
   const busy = submitting || uploading;
 
   return (
-    <Drawer anchor="right" open={open} onClose={busy ? undefined : onClose} PaperProps={{ sx: { width: { xs: '100vw', md: 760 }, maxWidth: '100vw', display: 'flex', flexDirection: 'column' } }}>
-      <DialogTitle sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontWeight: 700 }}>
-        Submit Payment Request
-        <IconButton onClick={onClose} size="small" aria-label="Close" disabled={busy} sx={{ color: 'error.light' }}>
-          <CloseIcon />
-        </IconButton>
-      </DialogTitle>
-      <DialogContent dividers>
-        <Stack spacing={2.5} sx={{ pt: 0.5 }}>
-          <RequestDetailsGrid control={control} options={options} users={users} vendorOptions={vendorOptions} vendorMatch={vendorMatch} isNewVendor={isNewVendor} onVendorInput={handleVendorInput} />
-          <AmountFlowSection control={control} totalOutstanding={totalOutstanding} amount={amount} payAgainst={payAgainst} />
-          <FormTextField control={control} name="description" label="Item Description" extra={{ required: true, multiline: true, minRows: 2 }} />
-          <ExtraMetadataGrid control={control} />
-          <BillsFieldSection control={control} billFields={billFields} onAppend={append} onRemove={remove} />
-          <AttachmentsFieldSection files={files} fileInputRef={fileInput} onAddFiles={addFiles} onRemoveFile={(i) => setFiles((p) => p.filter((_, idx) => idx !== i))} />
-        </Stack>
-      </DialogContent>
-      <DialogActions sx={{ px: 3, py: 2 }}>
-        <Button variant="contained" color="error" disableElevation onClick={onClose} disabled={busy} sx={{ fontWeight: 600 }}>Cancel</Button>
-        <Button variant="contained" disableElevation onClick={submit} disabled={busy} sx={{ fontWeight: 600 }}>{busy ? (uploading ? 'Uploading…' : 'Submitting…') : 'Submit Request'}</Button>
-      </DialogActions>
-    </Drawer>
+    <>
+      <Drawer anchor="right" open={open} onClose={busy ? undefined : onClose} PaperProps={{ sx: { width: { xs: '100vw', md: 760 }, maxWidth: '100vw', display: 'flex', flexDirection: 'column' } }}>
+        <DialogTitle sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontWeight: 700 }}>
+          Submit Payment Request
+          <IconButton onClick={onClose} size="small" aria-label="Close" disabled={busy} sx={{ color: 'error.light' }}>
+            <CloseIcon />
+          </IconButton>
+        </DialogTitle>
+        <DialogContent dividers>
+          <Stack spacing={2.5} sx={{ pt: 0.5 }}>
+            <RequestDetailsGrid
+              control={control}
+              options={options}
+              users={users}
+              vendorOptions={vendorOptions}
+              vendorMatch={vendorMatch}
+              isNewVendor={isNewVendor}
+              onVendorInput={handleVendorInput}
+              onOpenQuickAdd={(resource, initialName) => setQuickAdd({ resource, initialName })}
+            />
+            <PayflowAmountSection control={control} totalOutstanding={totalOutstanding} amount={amount} payAgainst={payAgainst} />
+            <FormTextField control={control} name="description" label="Item Description" extra={{ required: true, multiline: true, minRows: 2 }} />
+            <ExtraMetadataGrid control={control} />
+            <BillsFieldSection control={control} billFields={billFields} onAppend={append} onRemove={remove} />
+            <AttachmentsFieldSection files={files} fileInputRef={fileInput} onAddFiles={addFiles} onRemoveFile={(i) => setFiles((p) => p.filter((_, idx) => idx !== i))} />
+          </Stack>
+        </DialogContent>
+        <DialogActions sx={{ px: 3, py: 2 }}>
+          <Button variant="contained" color="error" disableElevation onClick={onClose} disabled={busy} sx={{ fontWeight: 600 }}>Cancel</Button>
+          <Button variant="contained" disableElevation onClick={submit} disabled={busy} sx={{ fontWeight: 600 }}>{busy ? (uploading ? 'Uploading…' : 'Submitting…') : 'Submit Request'}</Button>
+        </DialogActions>
+      </Drawer>
+
+      <PayflowQuickAddModal
+        resource={quickAdd?.resource || null}
+        initialName={quickAdd?.initialName || ''}
+        onClose={() => setQuickAdd(null)}
+        onCreated={handleQuickCreated}
+      />
+    </>
   );
 }
