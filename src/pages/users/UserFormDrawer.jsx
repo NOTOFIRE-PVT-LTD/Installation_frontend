@@ -129,7 +129,11 @@ function appAccessFromUser(user) {
 export default function UserFormDrawer({ open, mode = 'create', user, onClose, onSubmit, submitting, lockedApp = null }) {
   const isEdit = mode === 'edit';
   const readOnly = mode === 'view';
-  const { isPlatformOwner, isSuperAdmin, permissions } = useAuth();
+  const { user: currentUser, isPlatformOwner, isSuperAdmin, permissions } = useAuth();
+  const targetProtected = user?.adminType === ADMIN_TYPES.SUPER_ADMIN || Boolean(user?.appSuperAdmin);
+  const canEditEmail =
+    !isEdit || isPlatformOwner || (!targetProtected && currentUser?.role === ROLES.ADMIN)
+    || String(user?._id) === String(currentUser?._id);
   const [imageFile, setImageFile] = useState(null);
   const [imagePreview, setImagePreview] = useState('');
   const [atlantaAccess, setAtlantaAccess] = useState('none');
@@ -213,7 +217,7 @@ export default function UserFormDrawer({ open, mode = 'create', user, onClose, o
     if (!isEdit) {
       formData.append('email', values.email);
       formData.append('password', values.password);
-    } else if (isPlatformOwner) {
+    } else if (canEditEmail) {
       formData.append('email', values.email);
     }
     if (imageFile) formData.append('profileImage', imageFile);
@@ -384,7 +388,7 @@ export default function UserFormDrawer({ open, mode = 'create', user, onClose, o
             <FormProvider {...methods}>
               <Stack component="form" id="user-form" spacing={2} onSubmit={methods.handleSubmit(submit)}>
                 <RHFTextField name="name" label="Name" />
-                <RHFTextField name="email" label="Email" disabled={isEdit && !isPlatformOwner} />
+                <RHFTextField name="email" label="Email" disabled={!canEditEmail} />
                 {!isEdit && <RHFTextField name="password" label="Password" type="password" />}
                 <RHFTextField name="mobileNumber" label="Mobile Number" />
                 <RHFSelect name="gender" label="Gender" options={GENDER_OPTIONS} />
