@@ -6,7 +6,7 @@ import { useSearchParams } from 'react-router-dom';
 import SlidingPills from '../../components/common/SlidingPills';
 import { portalApi } from '../../api/portalApi';
 import { useAuth } from '../../hooks/useAuth';
-import { LEADTRACK_TABS, tabIdForPath } from './leadTrackTabs';
+import { LEADTRACK_TABS } from './leadTrackTabs';
 
 function leadTrackOrigin() {
   return `${window.location.origin}/lead-track`;
@@ -22,6 +22,17 @@ function ssoUrlWithNext(ssoUrl, path) {
   const next = path.startsWith('/') ? path : `/${path}`;
   const join = ssoUrl.includes('?') ? '&' : '?';
   return `${ssoUrl}${join}embed=1&next=${encodeURIComponent(next)}`;
+}
+
+function normalizePath(raw) {
+  const path = String(raw || '').split('?')[0].replace(/\/$/, '') || '/';
+  return path.startsWith('/lead-track')
+    ? path.slice('/lead-track'.length) || '/'
+    : path;
+}
+
+function pathMatchesTab(iframePath, tabPath) {
+  return iframePath === tabPath || iframePath.startsWith(`${tabPath}/`);
 }
 
 export default function LeadTrackWorkspacePage() {
@@ -40,19 +51,19 @@ export default function LeadTrackWorkspacePage() {
   const [sessionOk, setSessionOk] = useState(false);
   const [error, setError] = useState('');
   const [frameSrc, setFrameSrc] = useState('');
-  const tabPathRef = useRef(tab.path);
+  const iframePathRef = useRef('');
   const ssoBootRef = useRef(0);
 
   const startSso = useCallback(async (path) => {
     const boot = ++ssoBootRef.current;
     setSessionOk(false);
+    iframePathRef.current = '';
     setError('');
     try {
       const res = await portalApi.openLeadTrack();
       const url = res.data?.data?.url;
       if (!url) throw new Error('missing url');
       if (boot !== ssoBootRef.current) return;
-      tabPathRef.current = path;
       setFrameSrc(ssoUrlWithNext(url, path));
       setReady(true);
     } catch (err) {
@@ -67,15 +78,14 @@ export default function LeadTrackWorkspacePage() {
 
   useEffect(() => {
     startSso(tab.path);
-    // SSO once on mount — tab hops wait for sessionOk.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Tab change after SSO: hop inside LeadTrack (do not re-paint portal login).
+  // After SSO, Workspace tab wins — hop iframe if SSO landed on dashboard/etc.
   useEffect(() => {
     if (!sessionOk) return;
-    if (tabPathRef.current === tab.path) return;
-    tabPathRef.current = tab.path;
+    if (pathMatchesTab(iframePathRef.current, tab.path)) return;
+    iframePathRef.current = tab.path;
     setFrameSrc(embedUrl(tab.path, true));
   }, [sessionOk, tab.path]);
 
@@ -98,14 +108,13 @@ export default function LeadTrackWorkspacePage() {
         return;
       }
       if (data.type !== 'path') return;
-      // Cookie set + app page loaded — only then treat session as ready.
+      iframePathRef.current = normalizePath(data.path);
       setSessionOk(true);
-      const id = tabIdForPath(data.path);
-      if (id && id !== current) setTab(id);
+      // Do not setTab from iframe — Workspace pills/URL are source of truth.
     }
     window.addEventListener('message', onMsg);
     return () => window.removeEventListener('message', onMsg);
-  }, [current, setTab, startSso, tab.path]);
+  }, [startSso, tab.path]);
 
   if (error) {
     return (
