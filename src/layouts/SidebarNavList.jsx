@@ -7,7 +7,7 @@ import { usePortalAccess } from '../pages/portal/usePortalAccess';
 import { NAV_ITEMS, expandNavItems, listWorkspaceApps } from '../routes/routeConfig';
 import { filterPortalNavItems } from './filterPortalNavItems';
 import { scopeWorkspaceSidebarNav } from './scopeWorkspaceSidebarNav';
-import { isSidebarItemActive } from './sidebarNavActive';
+import { findActiveSidebarItem } from './sidebarNavActive';
 import { useUnassignedComplaintsCount } from './useUnassignedComplaintsCount';
 import { useSidebarNavIndicator } from './useSidebarNavIndicator';
 import SidebarNavIndicatorPill from './SidebarNavIndicatorPill';
@@ -39,7 +39,7 @@ export default function SidebarNavList({ isCollapsed = false, onNavigate }) {
       const home = navItems.find((item) => item.path === '/apps' || item.path === '/home');
       if (home) return home;
     }
-    return navItems.find((item) => isSidebarItemActive(location, item));
+    return findActiveSidebarItem(location, navItems);
   }, [location, navItems, onHub]);
 
   const { listRef, itemRefs, indicator } = useSidebarNavIndicator(activeItem, isCollapsed, navItems);
@@ -64,7 +64,7 @@ export default function SidebarNavList({ isCollapsed = false, onNavigate }) {
         <SidebarNavIndicatorPill indicator={indicator} isCollapsed={isCollapsed} />
         <SidebarNavListItems
           navItems={navItems}
-          location={location}
+          activeItem={activeItem}
           showAppSections={showAppSections}
           isCollapsed={isCollapsed}
           unassignedComplaints={unassignedComplaints}

@@ -1,9 +1,8 @@
 import SidebarNavItem from './SidebarNavItem';
-import { isSidebarItemActive } from './sidebarNavActive';
 
 export default function SidebarNavListItems({
   navItems,
-  location,
+  activeItem,
   showAppSections,
   isCollapsed,
   unassignedComplaints,
@@ -14,7 +13,8 @@ export default function SidebarNavListItems({
     const prev = navItems[index - 1];
     const showSection =
       showAppSections && item.section && item.section !== prev?.section && !isCollapsed;
-    const active = isSidebarItemActive(location, item);
+    // One active row only — same item the indicator pill tracks.
+    const active = Boolean(activeItem && activeItem.path === item.path);
     return (
       <SidebarNavItem
         key={item.path}

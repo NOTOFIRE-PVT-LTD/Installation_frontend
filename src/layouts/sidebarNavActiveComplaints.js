@@ -10,7 +10,15 @@ export function matchComplaintsDashboard(pathname, item) {
 
 export function matchComplaintsHub(pathname, item) {
   if (item.path !== '/complaints') return null;
-  if (pathname === '/complaints/desk' || pathname === '/complaints/dashboard') return false;
+  // Sibling nav pages under /complaints — not "All Tickets".
+  const excluded = [
+    '/complaints/desk',
+    '/complaints/dashboard',
+    '/complaints/users',
+    '/complaints/new',
+    '/complaints/track',
+  ];
+  if (excluded.some((p) => pathname === p || pathname.startsWith(`${p}/`))) return false;
   return (
     pathname === '/complaints' ||
     pathname.startsWith('/complaints/') ||

@@ -12,6 +12,9 @@ function matchQueryTabItem(location, item) {
 
 function matchAttendanceItem(pathname, item) {
   if (item.path !== '/attendance') return null;
+  if (pathname === '/attendance/users' || pathname.startsWith('/attendance/users/')) {
+    return false;
+  }
   return (
     pathname === '/attendance' ||
     pathname.startsWith('/attendance/') ||
@@ -35,7 +38,11 @@ function matchVisitsItem(pathname, item) {
 function matchSimplePathItem(pathname, item) {
   if (item.path === '/expenses') return pathname === '/expenses' || pathname.startsWith('/expenses/');
   if (item.path === '/my-approvals') return pathname === '/my-approvals';
-  if (pathname === item.path || pathname.startsWith(`${item.path}/`)) return true;
+  const base = String(item.path || '').split('?')[0];
+  if (!base) return false;
+  // Parent app home must not stay active on sibling `…/users` (per-app Users nav).
+  if (pathname === `${base}/users` || pathname.startsWith(`${base}/users/`)) return false;
+  if (pathname === base || pathname.startsWith(`${base}/`)) return true;
   return false;
 }
 
@@ -54,4 +61,19 @@ export function isSidebarItemActive(location, item) {
   if (visits !== null) return visits;
 
   return matchSimplePathItem(pathname, item);
+}
+
+/** Longest matching path wins so /complaints/users does not also light All Tickets. */
+export function findActiveSidebarItem(location, navItems) {
+  let best = null;
+  let bestLen = -1;
+  for (const item of navItems || []) {
+    if (!isSidebarItemActive(location, item)) continue;
+    const len = String(item.path || '').split('?')[0].length;
+    if (len > bestLen) {
+      best = item;
+      bestLen = len;
+    }
+  }
+  return best;
 }
