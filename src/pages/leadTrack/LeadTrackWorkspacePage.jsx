@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Box from '@mui/material/Box';
 import CircularProgress from '@mui/material/CircularProgress';
 import Typography from '@mui/material/Typography';
@@ -40,36 +40,42 @@ export default function LeadTrackWorkspacePage() {
   const [sessionOk, setSessionOk] = useState(false);
   const [error, setError] = useState('');
   const [frameSrc, setFrameSrc] = useState('');
+  const tabPathRef = useRef(tab.path);
+  const ssoBootRef = useRef(0);
+
+  const startSso = useCallback(async (path) => {
+    const boot = ++ssoBootRef.current;
+    setSessionOk(false);
+    setError('');
+    try {
+      const res = await portalApi.openLeadTrack();
+      const url = res.data?.data?.url;
+      if (!url) throw new Error('missing url');
+      if (boot !== ssoBootRef.current) return;
+      tabPathRef.current = path;
+      setFrameSrc(ssoUrlWithNext(url, path));
+      setReady(true);
+    } catch (err) {
+      if (boot !== ssoBootRef.current) return;
+      setError(
+        err?.response?.data?.message ||
+          err?.message ||
+          'Could not open LeadTrack',
+      );
+    }
+  }, []);
 
   useEffect(() => {
-    let cancelled = false;
-    (async () => {
-      try {
-        const res = await portalApi.openLeadTrack();
-        const url = res.data?.data?.url;
-        if (!url) throw new Error('missing url');
-        if (cancelled) return;
-        setFrameSrc(ssoUrlWithNext(url, tab.path));
-        setReady(true);
-      } catch (err) {
-        if (!cancelled) {
-          setError(
-            err?.response?.data?.message ||
-              err?.message ||
-              'Could not open LeadTrack',
-          );
-        }
-      }
-    })();
-    return () => {
-      cancelled = true;
-    };
+    startSso(tab.path);
+    // SSO once on mount — tab hops wait for sessionOk.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Sidebar / URL tab is source of truth for the iframe page.
+  // Tab change after SSO: hop inside LeadTrack (do not re-paint portal login).
   useEffect(() => {
     if (!sessionOk) return;
+    if (tabPathRef.current === tab.path) return;
+    tabPathRef.current = tab.path;
     setFrameSrc(embedUrl(tab.path, true));
   }, [sessionOk, tab.path]);
 
@@ -82,18 +88,24 @@ export default function LeadTrackWorkspacePage() {
     [params, setParams],
   );
 
-  // If iframe navigates (e.g. after actions), keep Workspace tab highlight in sync.
   useEffect(() => {
     function onMsg(event) {
       if (event.origin !== window.location.origin) return;
       const data = event.data;
-      if (!data || data.source !== 'leadtrack' || data.type !== 'path') return;
+      if (!data || data.source !== 'leadtrack') return;
+      if (data.type === 'auth-required') {
+        startSso(tab.path);
+        return;
+      }
+      if (data.type !== 'path') return;
+      // Cookie set + app page loaded — only then treat session as ready.
+      setSessionOk(true);
       const id = tabIdForPath(data.path);
       if (id && id !== current) setTab(id);
     }
     window.addEventListener('message', onMsg);
     return () => window.removeEventListener('message', onMsg);
-  }, [current, setTab]);
+  }, [current, setTab, startSso, tab.path]);
 
   if (error) {
     return (
@@ -137,9 +149,7 @@ export default function LeadTrackWorkspacePage() {
       <Box
         component="iframe"
         title="LeadTrack"
-        key={sessionOk ? tab.id : 'sso'}
         src={frameSrc}
-        onLoad={() => setSessionOk(true)}
         sx={{
           border: 0,
           width: '100%',
