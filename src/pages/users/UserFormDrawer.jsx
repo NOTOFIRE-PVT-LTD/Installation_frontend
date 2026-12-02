@@ -43,7 +43,11 @@ function buildSchema(isEdit) {
     name: yup.string().required('Name is required'),
     email: yup.string().email('Enter a valid email').required('Email is required'),
     password: isEdit ? yup.string().notRequired() : yup.string().min(8, 'Must be at least 8 characters').required('Password is required'),
-    mobileNumber: yup.string().required('Mobile number is required'),
+    mobileNumber: yup
+      .string()
+      .transform((v) => String(v || '').replace(/\D/g, '').slice(-10))
+      .matches(/^\d{10}$/, 'Enter a valid 10-digit mobile number')
+      .required('Mobile number is required'),
     gender: yup.string().oneOf([GENDER.MALE, GENDER.FEMALE]).required('Gender is required'),
     accountLevel: yup.string().required('Select User, Admin, or Super Admin'),
     appAccess: yup.string().when('accountLevel', {
