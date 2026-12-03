@@ -4,6 +4,8 @@ import { isSuperAdminUser } from './navUser';
 // screens under another app's permission (e.g. Phone Intake under attendance).
 const APP_PATH_OWNERS = [
   { prefix: '/complaints', permission: 'complaints' },
+  // Keep complaint admins in Complaints sidebar when opening audit logs
+  { prefix: '/audit-logs', permission: 'complaints' },
   { prefix: '/attendance', permission: 'attendance' },
   { prefix: '/salesperson-tracking', permission: 'attendance' },
   { prefix: '/visits', permission: 'attendance' },
@@ -24,6 +26,8 @@ const APP_PATH_OWNERS = [
   { prefix: '/billing', permission: 'billing' },
   { prefix: '/accounts', permission: 'accounts' },
   { prefix: '/atlanta-payments', permission: 'atlantaPayments' },
+  // Admin utility — do not dump full menu when opened
+  { prefix: '/whatsapp-logs', permission: 'users' },
 ];
 
 export function pathOwnerPermission(path) {
@@ -75,7 +79,9 @@ export function navItemCrossesAppBoundary(item) {
   const owner = pathOwnerPermission(item?.path);
   if (!owner || item?.permission == null) return false;
   if (owner === 'attendance') return !isAttendanceFamilyPermission(item.permission);
-  return item.permission !== owner;
+  // Audit Logs lives under /audit-logs (complaints owner) with permission auditLogs + userPermission complaints
+  if (item.permission === owner || item.userPermission === owner) return false;
+  return true;
 }
 
 export function assertNavAppBoundaries(items) {

@@ -25,7 +25,7 @@ const WORKER_STATUS_OPTIONS = [
 function buildPayload(formData, complaint) {
   const p = {};
   const normStatus = String(formData.status || '').toUpperCase();
-  const fields = ['customerName', 'contactNumber', 'whatsappNumber', 'email', 'productSerialNumber', 'category', 'subject', 'description', 'resolutionNotes'];
+  const fields = ['customerName', 'designation', 'division', 'contactNumber', 'whatsappNumber', 'email', 'productSerialNumber', 'category', 'description', 'resolutionNotes'];
   fields.forEach((k) => { if (formData[k] !== (complaint[k] || '')) p[k] = formData[k]; });
   if (formData.customerOrganization !== (complaint.customerOrganization || complaint.companyName || '')) {
     p.customerOrganization = formData.customerOrganization; p.companyName = formData.customerOrganization;
@@ -61,36 +61,22 @@ export default function ComplaintDetailDrawer({ open, complaintId, onClose, onUp
   const [copied, setCopied] = useState(false);
 
   const [formData, setFormData] = useState({
-    customerName: '', contactNumber: '', whatsappNumber: '', email: '', customerOrganization: '',
-    customerLocation: '', productName: '', productSerialNumber: '', category: '', subject: '',
+    customerName: '', designation: '', division: '', contactNumber: '', whatsappNumber: '', email: '',
+    customerOrganization: '', customerLocation: '', productName: '', productSerialNumber: '', category: '',
     description: '', assignedTo: '', status: '', priority: '', resolutionNotes: '', note: '', photos: [],
   });
 
   const initFormData = (doc) => ({
-    customerName: doc.customerName || '', contactNumber: doc.contactNumber || '',
+    customerName: doc.customerName || '', designation: doc.designation || '', division: doc.division || '',
+    contactNumber: doc.contactNumber || '',
     whatsappNumber: doc.whatsappNumber || doc.contactNumber || '', email: doc.email || '',
     customerOrganization: doc.customerOrganization || doc.companyName || '',
     customerLocation: doc.customerLocation || doc.siteName || doc.location || '',
     productName: doc.productName || doc.product || '', productSerialNumber: doc.productSerialNumber || '',
-    category: doc.category || 'Product Quality', subject: doc.subject || '', description: doc.description || '',
+    category: doc.category || 'Product Quality', description: doc.description || '',
     assignedTo: String(doc.assignedTo?._id || ''), status: doc.status || 'NEW', priority: doc.priority || 'MEDIUM',
     resolutionNotes: doc.resolutionNotes || '', note: '', photos: doc.photos || [],
   });
-
-  const handlePhotoUpload = (e) => {
-    const files = Array.from(e.target.files || []);
-    if (!files.length) return;
-    files.forEach((file) => {
-      const reader = new FileReader();
-      reader.onload = (ev) => {
-        setFormData((prev) => ({
-          ...prev,
-          photos: [...(prev.photos || []), { url: ev.target.result, publicId: null }],
-        }));
-      };
-      reader.readAsDataURL(file);
-    });
-  };
 
   useEffect(() => {
     if (!open || !complaintId) return;
@@ -168,6 +154,7 @@ export default function ComplaintDetailDrawer({ open, complaintId, onClose, onUp
       setFormData(initFormData(updated));
       dispatch(showSnackbar({ message: 'Ticket updated successfully!', severity: 'success' }));
       if (onUpdated) onUpdated();
+      if (onClose) onClose();
     } catch (err) {
       setSaveError(err.response?.data?.message || 'Failed to save changes.');
     } finally {
@@ -185,7 +172,7 @@ export default function ComplaintDetailDrawer({ open, complaintId, onClose, onUp
           <Stack spacing={2}>
             {saveError && <Alert severity="error">{saveError}</Alert>}
             <ComplaintDetailStatusSection formData={formData} handleChange={handleChange} statusOptions={statusOptions} assigneeOptions={assigneeOptions} disabled={isFieldEngineer} />
-            <ComplaintDetailOverview formData={formData} handleChange={handleChange} complaint={complaint} onPhotoUpload={handlePhotoUpload} />
+            <ComplaintDetailOverview formData={formData} handleChange={handleChange} complaint={complaint} />
             <ComplaintDetailResolutionSection formData={formData} handleChange={handleChange} complaint={complaint} />
             <ComplaintDetailTimeline activityLogs={complaint?.activityLogs || []} />
           </Stack>

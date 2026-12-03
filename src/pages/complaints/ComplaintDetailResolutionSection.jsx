@@ -27,14 +27,25 @@ export default function ComplaintDetailResolutionSection({
             {CATEGORY_OPTIONS.map((c) => <MenuItem key={c} value={c}>{c}</MenuItem>)}
           </TextField>
         </Grid>
-        <Grid item xs={12} sm={6}>
-          <TextField fullWidth size="small" label="Subject" value={formData.subject} onChange={(e) => handleChange('subject', e.target.value)} />
-        </Grid>
         <Grid item xs={12}>
           <TextField fullWidth multiline minRows={3} size="small" label="Problem Description" value={formData.description} onChange={(e) => handleChange('description', e.target.value)} />
         </Grid>
         <Grid item xs={12}>
-          <TextField fullWidth multiline minRows={3} size="small" label="Resolution Notes / Action Taken" placeholder="Mandatory before closing or resolving ticket" value={formData.resolutionNotes} onChange={(e) => handleChange('resolutionNotes', e.target.value)} />
+          <TextField
+            fullWidth
+            multiline
+            minRows={3}
+            size="small"
+            label="Resolution Notes / Action Taken"
+            placeholder="Visible to the assigned field engineer"
+            value={formData.resolutionNotes}
+            onChange={(e) => handleChange('resolutionNotes', e.target.value)}
+            helperText={
+              complaint?.resolutionNotesBy
+                ? `Last updated by ${complaint.resolutionNotesBy}${complaint.resolutionNotesAt ? ` · ${new Date(complaint.resolutionNotesAt).toLocaleString('en-IN')}` : ''}`
+                : 'Notes left here are shown to the assigned engineer'
+            }
+          />
         </Grid>
         {photos.length > 0 && (
           <Grid item xs={12}>

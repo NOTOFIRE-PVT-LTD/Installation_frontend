@@ -53,7 +53,7 @@ export default function UsersListPage() {
   const canLoginAsUser = Boolean(portalAccess?.pnl && portalAccess?.workspace);
   const { items, total, status } = useAppSelector((state) => state.users);
   const table = useTableQueryParams({ filterKeys: ['role', 'status', 'apps'] });
-  const { lockedApp, scopedParams } = useAppScopedUsers(table.queryParams, table.setFilter);
+  const { lockedApp, scopedParams, multiAppViewer } = useAppScopedUsers(table.queryParams, table.setFilter);
   const h = useUsersListHandlers({ scopedParams, canLoginAsUser });
 
   const appFilterOptions = useMemo(() => {
@@ -100,7 +100,10 @@ export default function UsersListPage() {
     },
     { field: 'status', label: 'Status', options: [{ value: 'active', label: 'Active' }, { value: 'inactive', label: 'Inactive' }] },
   ];
-  if (!lockedApp) tableFilters.push({ field: 'apps', label: 'Apps', multiple: true, options: appFilterOptions });
+  // Locked app defaults to this app; multi-app viewers can widen to other apps' staff
+  if (!lockedApp || multiAppViewer) {
+    tableFilters.push({ field: 'apps', label: 'Apps', multiple: true, options: appFilterOptions });
+  }
 
   return (
     <>

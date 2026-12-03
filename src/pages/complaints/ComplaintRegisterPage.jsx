@@ -8,11 +8,10 @@ import Typography from '@mui/material/Typography';
 import SupportAgentIcon from '@mui/icons-material/SupportAgent';
 import SearchIcon from '@mui/icons-material/Search';
 import { complaintApi } from '../../api/complaintApi';
-import { fireCelebrationConfetti } from '../../utils/confetti';
 import logo from '../../assets/logo.png';
 import TwoButtonPill from '../../components/common/TwoButtonPill';
 import PageHeader from '../../components/common/PageHeader';
-import { MAX_PHOTOS, MAX_PHOTO_MB, registerSchema, defaultRegisterValues } from './complaintRegisterSchema';
+import { MAX_PHOTOS, MAX_PHOTO_MB, MAX_VIDEO_MB, registerSchema, defaultRegisterValues } from './complaintRegisterSchema';
 import ComplaintRegisterSuccess from './ComplaintRegisterSuccess';
 import ComplaintRegisterFormFields from './ComplaintRegisterFormFields';
 
@@ -37,12 +36,18 @@ export default function ComplaintRegisterPage({ embedded = false }) {
     const incoming = Array.from(event.target.files || []);
     if (!incoming.length) return;
     if (photos.length + incoming.length > MAX_PHOTOS) {
-      setPhotoError(`You can attach at most ${MAX_PHOTOS} photos.`);
+      setPhotoError(`You can attach at most ${MAX_PHOTOS} files.`);
       return;
     }
-    const invalid = incoming.find((file) => !file.type.startsWith('image/') || file.size > MAX_PHOTO_MB * 1024 * 1024);
+    const invalid = incoming.find((file) => {
+      const isImg = file.type.startsWith('image/');
+      const isVid = file.type.startsWith('video/');
+      if (!isImg && !isVid) return true;
+      const maxMb = isVid ? MAX_VIDEO_MB : MAX_PHOTO_MB;
+      return file.size > maxMb * 1024 * 1024;
+    });
     if (invalid) {
-      setPhotoError(`Only image files up to ${MAX_PHOTO_MB} MB are allowed.`);
+      setPhotoError(`Images max ${MAX_PHOTO_MB} MB, videos max ${MAX_VIDEO_MB} MB.`);
       return;
     }
     setPhotos((prev) => [...prev, ...incoming]);
@@ -64,17 +69,12 @@ export default function ComplaintRegisterPage({ embedded = false }) {
       photos.forEach((file) => formData.append('photos', file));
       const res = await complaintApi.publicCreate(formData);
       setResult(res.data?.data || res.data);
-      fireCelebrationConfetti();
     } catch (err) {
       setSubmitError(err.response?.data?.message || err.response?.data?.error || 'Could not submit complaint.');
     } finally {
       setSubmitting(false);
     }
   };
-
-  useEffect(() => {
-    if (result) fireCelebrationConfetti();
-  }, [result]);
 
   const resetForm = () => {
     setResult(null);

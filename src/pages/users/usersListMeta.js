@@ -22,11 +22,11 @@ export function getDesignationInfo(row) {
   }
   if (row?.appSuperAdmin) {
     const app =
-      row.adminType === 'COMPLAINT_COORDINATOR'
+      row.adminType === 'COMPLAINT_COORDINATOR' || row.permissions?.complaints
         ? 'Complaint Resolution'
-        : row.adminType === 'SALES_COORDINATOR'
+        : row.adminType === 'SALES_COORDINATOR' || row.permissions?.attendance
           ? 'Attendance'
-          : row.adminType === 'TENDER_COORDINATOR'
+          : row.adminType === 'TENDER_COORDINATOR' || row.permissions?.tenders
             ? 'Tenders'
             : 'App';
     return {

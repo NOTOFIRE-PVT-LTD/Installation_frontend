@@ -5,7 +5,6 @@ function homeNavItem(items, { bothApps, isHub }) {
     label: 'Home',
     path: '/home',
   };
-  // Hub Home → Centralisation when user has P&L + Workspace.
   return {
     ...base,
     path: isHub && bothApps ? '/apps' : '/home',
@@ -13,42 +12,65 @@ function homeNavItem(items, { bothApps, isHub }) {
   };
 }
 
-/** Hub: Home + Dashboard + Users + apps. Inside an app: Home + that app (Home omitted for single-app). */
-export function scopeWorkspaceSidebarNav(
-  items,
-  pathname,
-  { bothApps, hubApps = [] } = {},
-) {
+function mapHubApps(hubApps) {
+  return hubApps.map((app) => ({ ...app, section: null }));
+}
+
+function itemsForOwner(items, owner) {
+  return items
+    .filter((item) => item.path !== '/home' && item.path !== '/apps')
+    .filter((item) => {
+      const itemOwner = pathOwnerPermission(item.path);
+      if (itemOwner) return itemOwner === owner;
+      return item.permission === owner || item.userPermission === owner;
+    });
+}
+
+/** Single-app: show Dashboard / Tickets / Users — not an app-chooser tile. */
+function asInAppLabels(items) {
+  return items.map((item) => {
+    const path = String(item.path || '').split('?')[0];
+    if (path === '/complaints/dashboard' && /complaint resolution/i.test(String(item.label || ''))) {
+      return { ...item, label: 'Dashboard', section: null };
+    }
+    return { ...item, section: null };
+  });
+}
+
+function singleAppMenu(items, hubApps) {
+  const owner = pathOwnerPermission(hubApps[0]?.path);
+  if (!owner) return mapHubApps(hubApps);
+  return asInAppLabels(itemsForOwner(items, owner));
+}
+
+function hubOrSingle(items, home, hubApps, singleApp) {
+  if (singleApp && hubApps.length === 1) return singleAppMenu(items, hubApps);
+  return [home, ...mapHubApps(hubApps)];
+}
+
+function profileScopedNav(items, home, hubApps, singleApp) {
+  if (singleApp && hubApps.length === 1) return singleAppMenu(items, hubApps);
+  return [home, ...mapHubApps(hubApps)];
+}
+
+function ownerlessNav(items, home, hubApps, singleApp) {
+  if (singleApp && hubApps.length === 1) return singleAppMenu(items, hubApps);
+  return [home, ...mapHubApps(hubApps)];
+}
+
+/** Hub chooser only for multi-app. Single-app gets in-app links (Dashboard, …). */
+export function scopeWorkspaceSidebarNav(items, pathname, { bothApps, hubApps = [] } = {}) {
   const path = String(pathname || '').split('?')[0];
-  const isHub =
-    path === '/home' ||
-    path === '/' ||
-    path === '' ||
-    path === '/users' ||
-    path === '/dashboard';
+  const isHub = path === '/home' || path === '/' || path === '' || path === '/users' || path === '/dashboard';
   const home = homeNavItem(items, { bothApps, isHub: path === '/home' || path === '/' || path === '' });
   const singleApp = hubApps.length <= 1;
 
-  if (isHub || path === '/profile') {
-    if (singleApp && hubApps.length === 1) {
-      return hubApps.map((app) => ({ ...app, section: null }));
-    }
-    return [
-      home,
-      ...hubApps.map((app) => ({ ...app, section: null })),
-    ];
-  }
+  if (isHub) return hubOrSingle(items, home, hubApps, singleApp);
+  if (path === '/profile') return profileScopedNav(items, home, hubApps, singleApp);
 
   const owner = pathOwnerPermission(path);
-  const withoutHome = items.filter((item) => item.path !== '/home' && item.path !== '/apps');
-  if (!owner) {
-    return singleApp ? withoutHome : [home, ...withoutHome];
-  }
+  if (!owner) return ownerlessNav(items, home, hubApps, singleApp);
 
-  const appItems = withoutHome.filter((item) => {
-    const itemOwner = pathOwnerPermission(item.path);
-    if (itemOwner) return itemOwner === owner;
-    return item.permission === owner || item.userPermission === owner;
-  });
-  return singleApp ? appItems : [home, ...appItems];
+  const appItems = itemsForOwner(items, owner);
+  return singleApp ? asInAppLabels(appItems) : [home, ...appItems];
 }

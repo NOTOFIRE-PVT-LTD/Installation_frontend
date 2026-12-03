@@ -69,30 +69,41 @@ export default function ComplaintsPage({ embedded = false }) {
     { field: 'category', label: 'Category', type: 'select', options: CATEGORY_FILTER_OPTIONS },
   ], [assignees]);
 
+  const assignFromTable = async (ticketId, ticketNo, engId, engName) => {
+    try {
+      await complaintApi.update(ticketId, { assignedTo: engId || null });
+      dispatch(showSnackbar({
+        message: engId ? `Ticket ${ticketNo} assigned to ${engName}` : `Ticket ${ticketNo} unassigned`,
+        severity: 'success',
+      }));
+      loadList();
+      loadStats();
+    } catch (err) {
+      dispatch(showSnackbar({ message: err.response?.data?.message || 'Failed to assign engineer', severity: 'error' }));
+    }
+  };
+
   const handleSelectEngineerFromTable = (row, newEngId, newEngName) => {
     if (String(row.assignedTo?._id || '') === String(newEngId || '')) return;
-    setConfirmDialog({
-      open: true, ticketId: row._id, ticketNo: row.ticketNo, customerName: row.customerName,
-      fromEngineerName: row.assignedTo?.name || 'Unassigned', toEngineerId: newEngId || null, toEngineerName: newEngName, reason: '', loading: false,
-    });
+    // Admin assigns / reassigns directly — no reason modal
+    assignFromTable(row._id, row.ticketNo, newEngId || null, newEngName);
   };
 
   const handleConfirmReassign = async () => {
     if (!confirmDialog.ticketId) return;
     setConfirmDialog((prev) => ({ ...prev, loading: true }));
     try {
-      const payload = { assignedTo: confirmDialog.toEngineerId || null };
-      if (confirmDialog.reason?.trim()) {
-        const isFirst = !confirmDialog.fromEngineerName || confirmDialog.fromEngineerName === 'Unassigned';
-        payload.note = isFirst ? `Assigned to ${confirmDialog.toEngineerName}: ${confirmDialog.reason.trim()}` : `Reassigned from ${confirmDialog.fromEngineerName} to ${confirmDialog.toEngineerName}: ${confirmDialog.reason.trim()}`;
-      }
-      await complaintApi.update(confirmDialog.ticketId, payload);
-      dispatch(showSnackbar({ message: `Ticket ${confirmDialog.ticketNo} assigned to ${confirmDialog.toEngineerName}`, severity: 'success' }));
-      setConfirmDialog({ open: false, ticketId: null, ticketNo: '', customerName: '', fromEngineerName: '', toEngineerId: '', toEngineerName: '', reason: '', loading: false });
-      loadList();
-      loadStats();
-    } catch (err) {
-      dispatch(showSnackbar({ message: err.response?.data?.message || 'Failed to reassign engineer', severity: 'error' }));
+      await assignFromTable(
+        confirmDialog.ticketId,
+        confirmDialog.ticketNo,
+        confirmDialog.toEngineerId || null,
+        confirmDialog.toEngineerName,
+      );
+      setConfirmDialog({
+        open: false, ticketId: null, ticketNo: '', customerName: '',
+        fromEngineerName: '', toEngineerId: '', toEngineerName: '', reason: '', loading: false,
+      });
+    } catch {
       setConfirmDialog((prev) => ({ ...prev, loading: false }));
     }
   };

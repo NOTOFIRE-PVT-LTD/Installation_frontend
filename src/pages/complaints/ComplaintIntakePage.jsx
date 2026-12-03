@@ -48,7 +48,8 @@ export default function ComplaintIntakePage() {
   const [solutions, setSolutions] = useState('');
   const [visitPersonId, setVisitPersonId] = useState('');
   const [takenTime, setTakenTime] = useState('');
-  const [warrantyStatus, setWarrantyStatus] = useState('UNKNOWN');
+  const [designation, setDesignation] = useState('');
+  const [division, setDivision] = useState('');
   const [attempt, setAttempt] = useState('1');
   const [pendingReason, setPendingReason] = useState('');
   const [deliveryStatus, setDeliveryStatus] = useState('');
@@ -137,7 +138,8 @@ export default function ComplaintIntakePage() {
     panelSerialNo: panelSerialNo.trim(), category, priority, subject: problem.trim().slice(0, 60), description: problem.trim(),
     problem: problem.trim(), complaintDate: complaintDate || undefined, complaintReceiverName: complaintReceiver.trim(),
     solutions: solutions.trim(), takenTime: takenTime.trim(), attempt: Number(attempt) || 1, pendingRemark: pendingReason.trim(),
-    pendingReason: pendingReason.trim(), deliveryStatus: deliveryStatus.trim(), warrantyStatus, notifyChannel: 'whatsapp',
+    pendingReason: pendingReason.trim(), deliveryStatus: deliveryStatus.trim(), designation: designation.trim(),
+    division: division.trim(), notifyChannel: 'whatsapp',
     assignedTo: isAdmin ? visitPersonId || null : user?._id || null,
     photos,
   });
@@ -188,6 +190,7 @@ export default function ComplaintIntakePage() {
         <Grid container spacing={{ xs: 1.5, sm: 2, md: 2.5 }}>
           <ComplaintIntakeCustomerSection
             customers={customers} handleCustomerChange={handleCustomerChange} customerName={customerName} setCustomerName={setCustomerName}
+            designation={designation} setDesignation={setDesignation} division={division} setDivision={setDivision}
             mobileNo={mobileNo} setMobileNo={setMobileNo} whatsappNo={whatsappNo} setWhatsappNo={setWhatsappNo} email={email} setEmail={setEmail}
             customerOrganization={customerOrganization} setCustomerOrganization={setCustomerOrganization} stationName={stationName} setStationName={setStationName}
             onPhoneBlur={() => triggerDuplicateCheck(mobileNo, panelSerialNo)}
@@ -195,7 +198,7 @@ export default function ComplaintIntakePage() {
           <ComplaintIntakeEquipmentSection
             complaintDate={complaintDate} setComplaintDate={setComplaintDate} source={source} setSource={setSource} productName={productName}
             setProductName={setProductName} panelSerialNo={panelSerialNo} setPanelSerialNo={setPanelSerialNo} category={category} setCategory={setCategory}
-            priority={priority} setPriority={setPriority} warrantyStatus={warrantyStatus} setWarrantyStatus={setWarrantyStatus}
+            priority={priority} setPriority={setPriority}
             onSerialBlur={() => triggerDuplicateCheck(mobileNo, panelSerialNo)}
           />
           <ComplaintIntakeResolutionSection

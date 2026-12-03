@@ -10,6 +10,10 @@ export default function ComplaintIntakeCustomerSection({
   handleCustomerChange,
   customerName,
   setCustomerName,
+  designation,
+  setDesignation,
+  division,
+  setDivision,
   mobileNo,
   setMobileNo,
   whatsappNo,
@@ -47,6 +51,12 @@ export default function ComplaintIntakeCustomerSection({
       </Grid>
       <Grid item xs={12} sm={6}>
         <TextField fullWidth required size="small" label="Customer / Caller Name *" value={customerName} onChange={(e) => setCustomerName(e.target.value)} />
+      </Grid>
+      <Grid item xs={12} sm={6}>
+        <TextField fullWidth size="small" label="Designation" value={designation || ''} onChange={(e) => setDesignation(e.target.value)} />
+      </Grid>
+      <Grid item xs={12} sm={6}>
+        <TextField fullWidth size="small" label="Division" value={division || ''} onChange={(e) => setDivision(e.target.value)} />
       </Grid>
       <Grid item xs={12} sm={6}>
         <TextField fullWidth required size="small" label="Contact Mobile No *" value={mobileNo} onChange={(e) => setMobileNo(e.target.value)} onBlur={onPhoneBlur} />

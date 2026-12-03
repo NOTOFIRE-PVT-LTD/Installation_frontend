@@ -10,7 +10,7 @@ import Step from '@mui/material/Step';
 import StepLabel from '@mui/material/StepLabel';
 import ShieldOutlinedIcon from '@mui/icons-material/ShieldOutlined';
 import CheckCircleOutlineIcon from '@mui/icons-material/CheckCircleOutline';
-import { STATUS_CONFIG, WARRANTY_CONFIG } from './complaintUtils';
+import { STATUS_CONFIG } from './complaintUtils';
 
 export const TRACKING_STEPS = [
   { label: 'Submitted', key: 'NEW' },
@@ -19,18 +19,17 @@ export const TRACKING_STEPS = [
   { label: 'Resolved', key: 'RESOLVED' },
 ];
 
-export function getActiveStep(status) {
-  if (!status) return 0;
+export function getActiveStep(status, hasAssignee = false) {
+  if (!status) return hasAssignee ? 1 : 0;
   if (['RESOLVED', 'CLOSED', 'Resolved', 'Closed'].includes(status)) return TRACKING_STEPS.length;
   if (['IN_PROGRESS', 'PENDING', 'WAITING_FOR_CUSTOMER', 'WAITING_FOR_PART', 'RESOLUTION_SUBMITTED', 'In Progress'].includes(status)) return 2;
-  if (['ASSIGNED', 'ACKNOWLEDGED'].includes(status)) return 1;
+  if (['ASSIGNED', 'ACKNOWLEDGED'].includes(status) || hasAssignee) return 1;
   return 0;
 }
 
 export default function TrackTicketDetailCard({ ticketData }) {
   const statusConfig = STATUS_CONFIG[ticketData?.status] || STATUS_CONFIG.NEW;
-  const warrantyConfig = WARRANTY_CONFIG[ticketData?.warrantyStatus] || WARRANTY_CONFIG.UNKNOWN;
-  const activeStep = getActiveStep(ticketData?.status);
+  const activeStep = getActiveStep(ticketData?.status, Boolean(ticketData?.assignedEngineer?.name));
 
   return (
     <Stack spacing={3}>
@@ -86,19 +85,15 @@ export default function TrackTicketDetailCard({ ticketData }) {
             <Typography variant="body2" color="text.secondary">Phone: {ticketData.customerPhoneMasked}</Typography>
           </Grid>
           <Grid item xs={12} sm={6}>
-            <Typography variant="caption" color="text.secondary" sx={{ textTransform: 'uppercase', fontWeight: 600 }}>Equipment & Warranty</Typography>
+            <Typography variant="caption" color="text.secondary" sx={{ textTransform: 'uppercase', fontWeight: 600 }}>Equipment</Typography>
             <Typography variant="body2" fontWeight={700} sx={{ color: '#0f172a', mt: 0.5 }}>{ticketData.productName || 'Industrial Equipment'}</Typography>
             {ticketData.productSerialNumber && (
-              <Typography variant="body2" color="text.secondary" sx={{ fontFamily: 'monospace' }}>S/N: {ticketData.productSerialNumber}</Typography>
+              <Typography variant="body2" color="text.secondary" sx={{ fontFamily: 'monospace' }}>Modal / Serial: {ticketData.productSerialNumber}</Typography>
             )}
-            <Box sx={{ mt: 0.75 }}>
-              <Chip size="small" label={warrantyConfig.label} sx={{ bgcolor: warrantyConfig.bg, color: warrantyConfig.color, border: `1px solid ${warrantyConfig.border}`, fontWeight: 600, fontSize: '0.7rem' }} />
-            </Box>
           </Grid>
         </Grid>
 
         <Box sx={{ mt: 3, p: 2, bgcolor: '#f8fafc', borderRadius: '8px', border: '1px solid #e2e8f0' }}>
-          <Typography variant="subtitle2" fontWeight={700} sx={{ color: '#0f172a', mb: 0.5 }}>{ticketData.subject}</Typography>
           <Typography variant="body2" color="text.secondary" sx={{ whiteSpace: 'pre-wrap' }}>{ticketData.description}</Typography>
         </Box>
       </Paper>

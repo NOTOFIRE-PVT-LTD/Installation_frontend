@@ -52,9 +52,6 @@ const APP_SECTION_LABELS = {
   claimApprovals: 'Approvals',
   numbers: 'Numbers',
   auditLogs: 'Audit Logs',
-  payflow: 'Payflow',
-  payflowUser: 'Payment Requests',
-  salesTravelRequests: 'Sales Travel Request',
 };
 
 export function navAppSection(item) {
@@ -111,6 +108,10 @@ function evaluateAdminNavPermission(item, permissions, isSuperAdmin) {
   if (item.permission === 'complaints') {
     return Boolean(permissions?.complaints);
   }
+  // Mirror PermissionGate: e.g. Audit Logs via auditLogs OR complaints
+  if (item.userPermission) {
+    return Boolean(permissions?.[item.permission] || permissions?.[item.userPermission]);
+  }
   return Boolean(permissions?.[item.permission]);
 }
 
@@ -159,18 +160,33 @@ export function isPerAppUsersPath(path) {
   return p !== '/users' && p.endsWith('/users');
 }
 
-/** Top-level Workspace apps shown on /home (excludes hub/portal/nested routes). */
+const HUB_EXCLUDE_PATHS = new Set([
+  '/dashboard',
+  '/users',
+  '/whatsapp-logs',
+  '/numbers',
+  '/approvals',
+  '/audit-logs',
+  '/complaints/desk',
+]);
+
+/** Real Workspace apps on /home — one tile per owning permission (no utilities). */
 export function listWorkspaceApps(user, permissions) {
-  return NAV_ITEMS.filter(
-    (item) =>
-      item.path !== '/home' &&
-      item.path !== '/apps' &&
-      !item.bothAppsOnly &&
-      !item.path.includes('?') &&
-      !isPerAppUsersPath(item.path) &&
-      item.path !== '/complaints/desk' &&
-      isNavItemAllowed(item, user, permissions),
-  );
+  const raw = NAV_ITEMS.filter((item) => {
+    const p = String(item.path || '').split('?')[0];
+    if (p === '/home' || p === '/apps') return false;
+    if (item.bothAppsOnly || p.includes('?')) return false;
+    if (isPerAppUsersPath(p) || HUB_EXCLUDE_PATHS.has(p)) return false;
+    if (!pathOwnerPermission(p)) return false;
+    return isNavItemAllowed(item, user, permissions);
+  });
+  const seen = new Set();
+  return raw.filter((item) => {
+    const owner = pathOwnerPermission(item.path) || item.permission;
+    if (!owner || seen.has(owner)) return false;
+    seen.add(owner);
+    return true;
+  });
 }
 
 function resolveComplaintsLanding(user, permissions) {
