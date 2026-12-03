@@ -7,7 +7,7 @@ import Typography from '@mui/material/Typography';
 import Button from '@mui/material/Button';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { useAuth } from '../../hooks/useAuth';
-import { listWorkspaceApps } from '../../routes/routeConfig';
+import { NAV_ITEMS, isNavItemAllowed, listWorkspaceApps } from '../../routes/routeConfig';
 import PageHeader from '../../components/common/PageHeader';
 
 function useWorkspaceApps() {
@@ -17,8 +17,13 @@ function useWorkspaceApps() {
 
 export default function WorkspaceHomePage() {
   const navigate = useNavigate();
-  const { user } = useAuth();
+  const { user, permissions } = useAuth();
   const apps = useWorkspaceApps();
+  const usersNav = useMemo(() => {
+    const item = NAV_ITEMS.find((entry) => entry.path === '/users');
+    return item && isNavItemAllowed(item, user, permissions) ? item : null;
+  }, [user, permissions]);
+  const cards = useMemo(() => (usersNav ? [...apps, usersNav] : apps), [apps, usersNav]);
 
   // One app only → skip the chooser and open it (e.g. Shipping-only accounts).
   useEffect(() => {
@@ -35,7 +40,7 @@ export default function WorkspaceHomePage() {
       />
 
       <Grid container spacing={2}>
-        {apps.map((app) => (
+        {cards.map((app) => (
           <Grid item xs={12} sm={6} md={4} key={app.path}>
             <Paper
               elevation={0}

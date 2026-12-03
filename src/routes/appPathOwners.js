@@ -1,4 +1,4 @@
-import { isSuperAdminUser } from './navUser';
+import { isSuperAdminUser } from './navUser.js';
 
 // Path → owning app permission. Blocks nav/config mistakes that hang one app's
 // screens under another app's permission (e.g. Phone Intake under attendance).

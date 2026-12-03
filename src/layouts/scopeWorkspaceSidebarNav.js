@@ -1,4 +1,4 @@
-import { pathOwnerPermission } from '../routes/appPathOwners';
+import { pathOwnerPermission } from '../routes/appPathOwners.js';
 
 function homeNavItem(items, { bothApps, isHub }) {
   const base = items.find((item) => item.path === '/home') || {
@@ -43,19 +43,37 @@ function singleAppMenu(items, hubApps) {
   return asInAppLabels(itemsForOwner(items, owner));
 }
 
+const HUB_TOP_PATHS = ['/dashboard', '/users'];
+const HUB_EXTRA_PATHS = ['/approvals', '/whatsapp-logs', '/numbers', '/audit-logs'];
+
+function pickHubItems(items, paths) {
+  return paths
+    .map((p) => items.find((item) => String(item.path || '').split('?')[0] === p))
+    .filter(Boolean)
+    .map((item) => ({ ...item, section: null }));
+}
+
+function fullHubMenu(items, home, hubApps) {
+  const topTools = pickHubItems(items, HUB_TOP_PATHS);
+  const apps = mapHubApps(hubApps);
+  const seen = new Set([home.path, ...topTools.map((i) => i.path), ...apps.map((a) => a.path)]);
+  const extraTools = pickHubItems(items, HUB_EXTRA_PATHS).filter((i) => !seen.has(i.path));
+  return [home, ...topTools, ...apps, ...extraTools];
+}
+
 function hubOrSingle(items, home, hubApps, singleApp) {
   if (singleApp && hubApps.length === 1) return singleAppMenu(items, hubApps);
-  return [home, ...mapHubApps(hubApps)];
+  return fullHubMenu(items, home, hubApps);
 }
 
 function profileScopedNav(items, home, hubApps, singleApp) {
   if (singleApp && hubApps.length === 1) return singleAppMenu(items, hubApps);
-  return [home, ...mapHubApps(hubApps)];
+  return fullHubMenu(items, home, hubApps);
 }
 
 function ownerlessNav(items, home, hubApps, singleApp) {
   if (singleApp && hubApps.length === 1) return singleAppMenu(items, hubApps);
-  return [home, ...mapHubApps(hubApps)];
+  return fullHubMenu(items, home, hubApps);
 }
 
 /** Hub chooser only for multi-app. Single-app gets in-app links (Dashboard, …). */

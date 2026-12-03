@@ -140,7 +140,12 @@ export function useUsersListHandlers({ scopedParams, canLoginAsUser }) {
     {
       label: 'Delete',
       icon: <DeleteIcon fontSize="small" color="error" />,
-      show: (row) => row.adminType !== ADMIN_TYPES.SUPER_ADMIN,
+      show: (row) => {
+        if (String(row._id) === String(currentUser?._id)) return false;
+        if (row.adminType === ADMIN_TYPES.SUPER_ADMIN) return false;
+        if (row.appSuperAdmin && !isPlatformOwner && currentUser?.adminType !== ADMIN_TYPES.SUPER_ADMIN) return false;
+        return true;
+      },
       onClick: setConfirmDelete,
       danger: true,
     },
