@@ -4,6 +4,7 @@ import { useAppDispatch, useAppSelector } from '../app/hooks';
 import { getDefaultLandingPath } from '../routes/routeConfig';
 import { logout } from '../features/auth/authThunks';
 import { stopImpersonation } from '../features/auth/authSlice';
+import { clearPortalAccessCache } from '../pages/portal/usePortalAccess';
 import { goToFullPortalLogout } from '../utils/centralAuth';
 import { DRAWER_WIDTH, DRAWER_WIDTH_COLLAPSED } from './dashboardLayoutConstants';
 
@@ -36,6 +37,7 @@ export function useDashboardLayoutHandlers() {
 
   const handleExitImpersonation = () => {
     const restoredPath = getDefaultLandingPath(impersonatorAdmin.user, impersonatorAdmin.permissions);
+    clearPortalAccessCache();
     dispatch(stopImpersonation());
     navigate(restoredPath, { replace: true });
   };

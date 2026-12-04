@@ -29,7 +29,8 @@ export function useDashboardWorkspaceRedirect(navItems) {
     }
     if (isSuperAdmin) return;
     if (!canStayOnWorkspacePath(location.pathname, user, permissions, navItems)) {
-      navigate(getDefaultLandingPath(user, permissions), { replace: true });
+      const target = getDefaultLandingPath(user, permissions);
+      navigate(target === location.pathname ? '/profile' : target, { replace: true });
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user, isSuperAdmin, impersonatorAdmin, location.pathname, navPathsKey, navigate, ready, access.workspace]);

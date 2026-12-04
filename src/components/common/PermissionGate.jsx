@@ -1,4 +1,4 @@
-import { Navigate } from 'react-router-dom';
+import { Navigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../../hooks/useAuth';
 import { usePermission } from '../../hooks/usePermission';
 import { getDefaultLandingPath } from '../../routes/routeConfig';
@@ -7,6 +7,7 @@ import { getDefaultLandingPath } from '../../routes/routeConfig';
 // Permission doc = full access) but respect an explicit false once an Admin restricts that
 // module for them (mirrors the backend's requirePermissionOrRole rule).
 export default function PermissionGate({ permission, userPermission, roles = [], jobRole, children }) {
+  const { pathname } = useLocation();
   const { user, isAdmin, isSuperAdmin, permissions } = useAuth();
   // Call both hooks unconditionally — `a || b` short-circuits and violates Rules of Hooks
   // when the second usePermission (→ useAuth → useSelector) is skipped on some renders.
@@ -15,13 +16,15 @@ export default function PermissionGate({ permission, userPermission, roles = [],
   const hasPermB = usePermission(userPermission);
   const hasPermission = hasPermA || (userPermission != null && hasPermB);
   const home = getDefaultLandingPath(user, permissions);
+  // Never redirect back onto the same blocked path (prevents infinite redirect / blank page).
+  const fallback = home === pathname ? '/profile' : home;
 
   // Super Admin can access all modules and subpages without restriction
   if (isSuperAdmin) return children;
 
   if (!isAdmin && (roles.length === 0 || roles.includes(user?.role))) {
     if (jobRole && user?.jobRole !== jobRole && !permissions?.[userPermission || permission]) {
-      return <Navigate to={home} replace />;
+      return <Navigate to={fallback} replace />;
     }
     const keys = [permission, userPermission].filter(Boolean);
     if (!keys.length) return children;
@@ -32,9 +35,9 @@ export default function PermissionGate({ permission, userPermission, roles = [],
       }
       return Boolean(permissions?.[key]);
     });
-    return allowed ? children : <Navigate to={home} replace />;
+    return allowed ? children : <Navigate to={fallback} replace />;
   }
   if (isAdmin && hasPermission) return children;
 
-  return <Navigate to={home} replace />;
+  return <Navigate to={fallback} replace />;
 }

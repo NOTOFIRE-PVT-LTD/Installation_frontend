@@ -2,12 +2,14 @@ import { ROLES } from '../utils/constants';
 import { navItemCrossesAppBoundary, pathOwnerPermission } from './appPathOwners';
 import { NAV_ITEMS } from './navItems';
 import { isSuperAdminUser } from './navUser';
+import { resolveWorkspaceLandingPath } from './workspaceLanding';
 
 /** Own-only / user-flow must not see Users management links. */
 function isOwnOnlyForOwner(permissions, ownerKey) {
   if (ownerKey === 'salesTravelRequests') return Boolean(permissions?.salesTravelRequestsOwnOnly);
   if (ownerKey === 'atlantaPayments') return Boolean(permissions?.atlantaPaymentsOwnOnly);
   if (ownerKey === 'quotations') return Boolean(permissions?.quotationsOwnOnly);
+  if (ownerKey === 'payflowUser') return !permissions?.payflow;
   return false;
 }
 
@@ -137,12 +139,8 @@ export function isNavItemAllowed(item, user, permissions) {
   if (!isSuperAdmin && item.superAdminOnly) return false;
   if (!item.roles.includes(user?.role)) return false;
   if (item.jobRole && user?.jobRole !== item.jobRole) return false;
-  if (item.permission === 'payflow' && permissions?.payflowUser && !permissions?.payflow) return false;
-
   // Payflow users only get Payment Requests, not the full Payflow module.
-  if (item.permission === 'payflow' && permissions?.payflowUser && !permissions?.payflow) {
-    return false;
-  }
+  if (item.permission === 'payflow' && permissions?.payflowUser && !permissions?.payflow) return false;
 
   if (user?.role === ROLES.ADMIN) {
     return evaluateAdminNavPermission(item, permissions, isSuperAdmin);
@@ -189,33 +187,15 @@ export function listWorkspaceApps(user, permissions) {
   });
 }
 
-function resolveComplaintsLanding(user, permissions) {
-  if (user.role !== ROLES.ADMIN && permissions?.complaints) {
-    return '/complaints/dashboard';
-  }
-  if (user.adminType === 'COMPLAINT_COORDINATOR') return '/complaints/dashboard';
-  return null;
-}
-
 export function getDefaultLandingPath(user, permissions) {
   if (!user) return '/login';
   // Do NOT always return /apps — that bounces Open Workspace back to the chooser
   // (and can loop for workspace-only users). Login uses applyPortalLanding for /apps.
   if (isSuperAdminUser(user)) return '/dashboard';
-  if (user.jobRole === 'SALESPERSON') return '/attendance';
-  if (user.adminType === 'SALES_COORDINATOR') return '/attendance';
-  if (permissions?.salesTravelRequests && !permissions?.tenders) {
-    return '/sales-travel-requests';
-  }
-
-  const complaintsPath = resolveComplaintsLanding(user, permissions);
-  if (complaintsPath) return complaintsPath;
 
   const apps = listWorkspaceApps(user, permissions);
-  if (apps.length > 1) return '/home';
-  if (apps.length === 1) return apps[0].path;
-
-  return '/profile';
+  const allowedItems = expandNavItems(NAV_ITEMS, user, permissions);
+  return resolveWorkspaceLandingPath(user, permissions, { apps, allowedItems });
 }
 
 function findBestNavPathMatch(pathname) {

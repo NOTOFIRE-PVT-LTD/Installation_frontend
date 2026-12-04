@@ -7,30 +7,41 @@ import Typography from '@mui/material/Typography';
 import Button from '@mui/material/Button';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { useAuth } from '../../hooks/useAuth';
-import { NAV_ITEMS, isNavItemAllowed, listWorkspaceApps } from '../../routes/routeConfig';
+import {
+  NAV_ITEMS,
+  expandNavItems,
+  isNavItemAllowed,
+  isSingleAppMode,
+  listWorkspaceApps,
+} from '../../routes/routeConfig';
 import PageHeader from '../../components/common/PageHeader';
 
-function useWorkspaceApps() {
+const HOME_TOOL_PATHS = ['/dashboard', '/users', '/approvals', '/numbers', '/audit-logs'];
+
+function useWorkspaceHubData() {
   const { user, permissions } = useAuth();
-  return useMemo(() => listWorkspaceApps(user, permissions), [user, permissions]);
+  return useMemo(() => {
+    const apps = listWorkspaceApps(user, permissions);
+    const expanded = expandNavItems(NAV_ITEMS, user, permissions);
+    const singleApp = isSingleAppMode(expanded, apps);
+    const seen = new Set(apps.map((a) => a.path));
+    const tools = HOME_TOOL_PATHS.map((p) => NAV_ITEMS.find((entry) => entry.path === p))
+      .filter((item) => item && !seen.has(item.path) && isNavItemAllowed(item, user, permissions));
+    return { apps, cards: [...apps, ...tools], singleApp };
+  }, [user, permissions]);
 }
 
 export default function WorkspaceHomePage() {
   const navigate = useNavigate();
-  const { user, permissions } = useAuth();
-  const apps = useWorkspaceApps();
-  const usersNav = useMemo(() => {
-    const item = NAV_ITEMS.find((entry) => entry.path === '/users');
-    return item && isNavItemAllowed(item, user, permissions) ? item : null;
-  }, [user, permissions]);
-  const cards = useMemo(() => (usersNav ? [...apps, usersNav] : apps), [apps, usersNav]);
+  const { user } = useAuth();
+  const { apps, cards, singleApp } = useWorkspaceHubData();
 
-  // One app only → skip the chooser and open it (e.g. Shipping-only accounts).
+  // One app only (and no outside hub tools) → skip the chooser and open it directly.
   useEffect(() => {
-    if (apps.length === 1) navigate(apps[0].path, { replace: true });
-  }, [apps, navigate]);
+    if (singleApp && apps[0]) navigate(apps[0].path, { replace: true });
+  }, [singleApp, apps, navigate]);
 
-  if (apps.length === 1) return null;
+  if (singleApp) return null;
 
   return (
     <Box>

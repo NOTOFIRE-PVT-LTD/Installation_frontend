@@ -1,4 +1,5 @@
 import { pathOwnerPermission } from '../routes/appPathOwners.js';
+import { isSingleAppMode, itemsForOwner } from '../routes/workspaceLanding.js';
 
 function homeNavItem(items, { bothApps, isHub }) {
   const base = items.find((item) => item.path === '/home') || {
@@ -14,16 +15,6 @@ function homeNavItem(items, { bothApps, isHub }) {
 
 function mapHubApps(hubApps) {
   return hubApps.map((app) => ({ ...app, section: null }));
-}
-
-function itemsForOwner(items, owner) {
-  return items
-    .filter((item) => item.path !== '/home' && item.path !== '/apps')
-    .filter((item) => {
-      const itemOwner = pathOwnerPermission(item.path);
-      if (itemOwner) return itemOwner === owner;
-      return item.permission === owner || item.userPermission === owner;
-    });
 }
 
 /** Single-app: show Dashboard / Tickets / Users — not an app-chooser tile. */
@@ -76,19 +67,28 @@ function ownerlessNav(items, home, hubApps, singleApp) {
   return fullHubMenu(items, home, hubApps);
 }
 
-/** Hub chooser only for multi-app. Single-app gets in-app links (Dashboard, …). */
+function auditLogsScopedNav(items, home, hubApps, singleApp) {
+  if (singleApp && pathOwnerPermission(hubApps[0]?.path) === 'complaints') {
+    return asInAppLabels(itemsForOwner(items, 'complaints'));
+  }
+  return fullHubMenu(items, home, hubApps);
+}
+
+/** Hub chooser only for multi-app (or single-app + outside hub tools). */
 export function scopeWorkspaceSidebarNav(items, pathname, { bothApps, hubApps = [] } = {}) {
   const path = String(pathname || '').split('?')[0];
   const isHub = path === '/home' || path === '/' || path === '' || path === '/users' || path === '/dashboard';
   const home = homeNavItem(items, { bothApps, isHub: path === '/home' || path === '/' || path === '' });
-  const singleApp = hubApps.length <= 1;
+  const singleApp = isSingleAppMode(items, hubApps);
 
   if (isHub) return hubOrSingle(items, home, hubApps, singleApp);
   if (path === '/profile') return profileScopedNav(items, home, hubApps, singleApp);
+  if (path === '/audit-logs') return auditLogsScopedNav(items, home, hubApps, singleApp);
 
   const owner = pathOwnerPermission(path);
   if (!owner) return ownerlessNav(items, home, hubApps, singleApp);
 
   const appItems = itemsForOwner(items, owner);
+  if (!appItems.length) return fullHubMenu(items, home, hubApps);
   return singleApp ? asInAppLabels(appItems) : [home, ...appItems];
 }

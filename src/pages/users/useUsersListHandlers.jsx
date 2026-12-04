@@ -16,6 +16,7 @@ import { startImpersonation } from '../../features/auth/authSlice';
 import { showSnackbar } from '../../features/ui/uiSlice';
 import { USER_STATUS, ADMIN_TYPES } from '../../utils/constants';
 import { getDefaultLandingPath } from '../../routes/routeConfig';
+import { clearPortalAccessCache } from '../portal/usePortalAccess';
 
 export function useUsersListHandlers({ scopedParams, canLoginAsUser }) {
   const dispatch = useAppDispatch();
@@ -90,8 +91,9 @@ export function useUsersListHandlers({ scopedParams, canLoginAsUser }) {
   const handleImpersonate = async (user) => {
     try {
       const result = await dispatch(impersonateUser(user._id)).unwrap();
+      clearPortalAccessCache();
       dispatch(startImpersonation(result));
-      navigate(getDefaultLandingPath(result.user, result.permissions));
+      navigate(getDefaultLandingPath(result.user, result.permissions), { replace: true });
     } catch (err) {
       dispatch(showSnackbar({ message: err || 'Failed to log in as this user', severity: 'error' }));
     }

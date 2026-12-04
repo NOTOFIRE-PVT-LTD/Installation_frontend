@@ -6,6 +6,7 @@ export {
 } from './appPathOwners';
 export { NAV_ITEMS } from './navItems';
 export { isSuperAdminUser } from './navUser';
+export { isSingleAppMode } from './workspaceLanding';
 export {
   navAppSection,
   expandNavItems,

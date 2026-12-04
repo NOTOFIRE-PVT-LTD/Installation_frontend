@@ -4,8 +4,8 @@ import { isSuperAdminUser } from './navUser.js';
 // screens under another app's permission (e.g. Phone Intake under attendance).
 const APP_PATH_OWNERS = [
   { prefix: '/complaints', permission: 'complaints' },
-  // Keep complaint admins in Complaints sidebar when opening audit logs
-  { prefix: '/audit-logs', permission: 'complaints' },
+  // Audit Logs is accessible via auditLogs OR complaints (complaint admins stay in Complaints sidebar)
+  { prefix: '/audit-logs', permission: 'auditLogs' },
   { prefix: '/attendance', permission: 'attendance' },
   { prefix: '/salesperson-tracking', permission: 'attendance' },
   { prefix: '/visits', permission: 'attendance' },
@@ -23,7 +23,14 @@ const APP_PATH_OWNERS = [
   { prefix: '/tenders', permission: 'tenders' },
   { prefix: '/inspections', permission: 'inspections' },
   { prefix: '/financial-documents', permission: 'financialDocuments' },
+  { prefix: '/call-letters', permission: 'financialDocuments' },
   { prefix: '/billing', permission: 'billing' },
+  { prefix: '/quotations', permission: 'quotations' },
+  { prefix: '/proforma-invoices', permission: 'proformaInvoices' },
+  { prefix: '/delivery-challans', permission: 'deliveryChallans' },
+  { prefix: '/items-master', permission: 'itemsMaster' },
+  { prefix: '/stock-items', permission: 'stockItems' },
+  { prefix: '/bom', permission: 'bom' },
   { prefix: '/accounts', permission: 'accounts' },
   { prefix: '/atlanta-payments', permission: 'atlantaPayments' },
   // Admin utility — do not dump full menu when opened
@@ -48,6 +55,9 @@ export function userHasAppPermission(permissions, ownerKey) {
   }
   if (ownerKey === 'contractorAttendance') {
     return Boolean(permissions?.contractorAttendance);
+  }
+  if (ownerKey === 'auditLogs') {
+    return Boolean(permissions?.auditLogs || permissions?.complaints);
   }
   return Boolean(permissions?.[ownerKey]);
 }
