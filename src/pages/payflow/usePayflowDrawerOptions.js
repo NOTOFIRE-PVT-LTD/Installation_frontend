@@ -1,38 +1,44 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { payflowApi, payflowRequestApi } from '../../api/payflowApi';
 import { PAYFLOW_FORM_MASTERS } from './payflowRequestFormSchema';
+import { fetchAllPayflowMasterNames, fetchAllPayflowMasterRecords } from './payflowMasterLoader';
 
 export function usePayflowDrawerOptions(open) {
   const [options, setOptions] = useState({});
   const [users, setUsers] = useState([]);
   const [vendorOptions, setVendorOptions] = useState([]);
-  const vendorTimer = useRef(null);
-
-  const searchVendors = (term) => {
-    clearTimeout(vendorTimer.current);
-    vendorTimer.current = setTimeout(async () => {
-      try {
-        const { data } = await payflowApi.list('vendors', { pageSize: 20, search: term || undefined });
-        setVendorOptions(data.data);
-      } catch {
-        // typed vendors are still accepted as new entries
-      }
-    }, 250);
-  };
 
   useEffect(() => {
     if (!open) return undefined;
-    searchVendors('');
+    let cancelled = false;
+
+    fetchAllPayflowMasterRecords(payflowApi.list, 'vendors')
+      .then((vendors) => {
+        if (!cancelled) setVendorOptions(vendors);
+      })
+      .catch(() => {
+        // typed vendors are still accepted as new entries
+      });
+
     PAYFLOW_FORM_MASTERS.forEach(async ([resource, key]) => {
       try {
-        const { data } = await payflowApi.list(resource, { pageSize: 100 });
-        setOptions((prev) => ({ ...prev, [key]: data.data.map((d) => d.name) }));
+        const names = await fetchAllPayflowMasterNames(payflowApi.list, resource);
+        if (!cancelled) setOptions((prev) => ({ ...prev, [key]: names }));
       } catch {
         // master lists are optional helpers
       }
     });
-    payflowRequestApi.userOptions().then(({ data }) => setUsers(data.data)).catch(() => {});
-    return () => clearTimeout(vendorTimer.current);
+
+    payflowRequestApi
+      .userOptions()
+      .then(({ data }) => {
+        if (!cancelled) setUsers(data.data);
+      })
+      .catch(() => {});
+
+    return () => {
+      cancelled = true;
+    };
   }, [open]);
 
   const addVendorOption = (vendor) =>
@@ -41,5 +47,5 @@ export function usePayflowDrawerOptions(open) {
   const addMasterOption = (key, name) =>
     setOptions((prev) => ({ ...prev, [key]: [name, ...(prev[key] || []).filter((n) => n !== name)] }));
 
-  return { options, users, vendorOptions, searchVendors, addVendorOption, addMasterOption };
+  return { options, users, vendorOptions, addVendorOption, addMasterOption };
 }

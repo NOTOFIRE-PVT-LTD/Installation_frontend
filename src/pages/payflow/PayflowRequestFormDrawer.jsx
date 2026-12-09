@@ -113,7 +113,7 @@ async function uploadAttachments(files) {
 
 export default function PayflowRequestFormDrawer({ open, submitting, onClose, onSubmit }) {
   const dispatch = useAppDispatch();
-  const { options, users, vendorOptions, searchVendors, addVendorOption, addMasterOption } = usePayflowDrawerOptions(open);
+  const { options, users, vendorOptions, addVendorOption, addMasterOption } = usePayflowDrawerOptions(open);
   const [vendorMatch, setVendorMatch] = useState(null);
   const [quickAdd, setQuickAdd] = useState(null);
   const [files, setFiles] = useState([]);
@@ -145,7 +145,6 @@ export default function PayflowRequestFormDrawer({ open, submitting, onClose, on
     setValue('isNewVendor', !match && Boolean(text.trim()));
     setValue('vendorAccountNumber', match ? match.accountNumber : '');
     setValue('vendorIfsc', match ? match.ifscCode : '');
-    searchVendors(text);
   };
 
   const handleQuickCreated = (resource, created) => {

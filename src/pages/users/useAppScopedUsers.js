@@ -1,8 +1,9 @@
-import { useEffect, useMemo } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import { useLocation } from 'react-router-dom';
 import { useAuth } from '../../hooks/useAuth';
 import { appKeyFromUsersPath } from '../../routes/appUsersNav';
 import { PERMISSION_KEYS } from '../../utils/constants';
+import { shouldSyncLockedAppFilter } from './appScopedUsersFilter';
 
 function countActorApps(permissions, isSuperAdmin) {
   if (isSuperAdmin) return 99;
@@ -19,13 +20,16 @@ export function useAppScopedUsers(queryParams, setFilter) {
   const lockedApp = useMemo(() => appKeyFromUsersPath(pathname), [pathname]);
   const multiAppViewer = countActorApps(permissions, isSuperAdmin) > 1;
 
+  const prevLockedRef = useRef(null);
+
   useEffect(() => {
-    if (!lockedApp) return;
-    // Default to this app only; don't overwrite if user already widened Apps filter
-    if (!queryParams.apps || queryParams.apps === lockedApp) {
+    const prevLocked = prevLockedRef.current;
+    prevLockedRef.current = lockedApp;
+    // Initialize apps filter on route entry/switch without resetting page when already set
+    if (shouldSyncLockedAppFilter(lockedApp, queryParams.apps, prevLocked)) {
       setFilter('apps', lockedApp);
     }
-  }, [lockedApp, setFilter]); // eslint-disable-line react-hooks/exhaustive-deps -- only on route lock
+  }, [lockedApp, queryParams.apps, setFilter]);
 
   const scopedParams = useMemo(() => {
     if (!lockedApp) return queryParams;

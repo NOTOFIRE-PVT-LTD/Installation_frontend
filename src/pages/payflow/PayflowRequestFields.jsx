@@ -177,6 +177,7 @@ export function VendorAutocompleteField({ control, vendorOptions, onVendorInput,
         <Box>
           <Autocomplete
             freeSolo
+            forcePopupIcon
             options={names}
             inputValue={field.value}
             getOptionLabel={(opt) => (typeof opt === 'object' ? opt?.label || '' : String(opt || ''))}
