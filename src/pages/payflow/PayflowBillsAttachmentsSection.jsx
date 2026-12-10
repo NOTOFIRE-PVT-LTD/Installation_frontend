@@ -44,14 +44,33 @@ export function BillsFieldSection({ control, billFields, onAppend, onRemove }) {
   );
 }
 
-export function AttachmentsFieldSection({ files, fileInputRef, onAddFiles, onRemoveFile }) {
+export function AttachmentsFieldSection({
+  existingAttachments = [],
+  onRemoveExisting,
+  files,
+  fileInputRef,
+  onAddFiles,
+  onRemoveFile,
+}) {
   return (
     <Box>
       <Typography variant="body2" sx={{ fontWeight: 600, mb: 1 }}>
         Attachments
       </Typography>
-      {files.length > 0 && (
+      {(existingAttachments.length > 0 || files.length > 0) && (
         <Stack spacing={0.5} sx={{ mb: 1.5 }}>
+          {existingAttachments.map((a, i) => (
+            <Stack key={`existing-${a.url}-${i}`} direction="row" alignItems="center" justifyContent="space-between" sx={{ bgcolor: 'action.hover', borderRadius: 1.5, pl: 1.5 }}>
+              <Typography variant="body2" noWrap sx={{ maxWidth: '85%' }}>
+                <a href={a.url} target="_blank" rel="noreferrer">{a.name || `Attachment ${i + 1}`}</a>
+              </Typography>
+              {onRemoveExisting && (
+                <IconButton size="small" aria-label="Remove attachment" onClick={() => onRemoveExisting(i)}>
+                  <CloseIcon fontSize="small" />
+                </IconButton>
+              )}
+            </Stack>
+          ))}
           {files.map((f, i) => (
             <Stack key={`${f.name}-${i}`} direction="row" alignItems="center" justifyContent="space-between" sx={{ bgcolor: 'action.hover', borderRadius: 1.5, pl: 1.5 }}>
               <Typography variant="body2" noWrap sx={{ maxWidth: '85%' }}>

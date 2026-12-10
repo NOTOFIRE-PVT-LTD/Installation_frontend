@@ -1,6 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { fetchAllPayflowMasterNames, fetchAllPayflowMasterRecords } from './payflowMasterLoader.js';
+import {
+  buildNameToCodeMap,
+  extractMasterCodes,
+  fetchAllPayflowMasterNames,
+  fetchAllPayflowMasterRecords,
+  toMasterCode,
+} from './payflowMasterLoader.js';
 
 test('fetches all pages when totalPages exceeds 1 and deduplicates names', async () => {
   const calls = [];
@@ -57,4 +63,29 @@ test('loads full vendor records including accountNumber and ifscCode across fall
   assert.equal(vendors[0].name, 'VENDOR_001');
   assert.equal(vendors[735].accountNumber, '100000000736');
   assert.equal(vendors[735].ifscCode, 'HDFC0001234');
+});
+
+test('extractMasterCodes returns sorted deduplicated company and branch codes only', () => {
+  const codes = extractMasterCodes([
+    { name: 'Uttarakhand', code: 'UK' },
+    { name: 'Delhi', code: 'DL' },
+    { name: 'Delhi Dup', code: 'DL' },
+    { name: 'Fallback Co', code: '' },
+  ]);
+  assert.deepEqual(codes, ['DL', 'Fallback Co', 'UK']);
+});
+
+test('buildNameToCodeMap and toMasterCode map full names and existing codes to codes', () => {
+  const companyMap = buildNameToCodeMap([
+    { name: 'NotoFire', code: 'NOTO' },
+    { name: 'Atlanta (L)', code: 'ATCL' },
+  ]);
+  const branchMap = buildNameToCodeMap([
+    { name: 'Uttar Pradesh', code: 'UP' },
+    { name: 'Uttarakhand', code: 'UK' },
+  ]);
+  assert.equal(toMasterCode('NotoFire', companyMap), 'NOTO');
+  assert.equal(toMasterCode('ATCL', companyMap), 'ATCL');
+  assert.equal(toMasterCode('Uttar Pradesh', branchMap), 'UP');
+  assert.equal(toMasterCode('Unknown', branchMap), 'Unknown');
 });

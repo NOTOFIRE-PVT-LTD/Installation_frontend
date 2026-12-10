@@ -33,8 +33,8 @@ test('partitionBulkSelection splits eligible and skipped rows per target status'
   assert.deepEqual(approve.skipped.map((r) => r._id), ['2']);
 
   const process = partitionBulkSelection(rows, 'Processed');
-  assert.deepEqual(process.eligible.map((r) => r._id), ['2']);
-  assert.deepEqual(process.skipped.map((r) => r._id), ['1', '3']);
+  assert.deepEqual(process.eligible.map((r) => r._id), ['1', '2', '3']);
+  assert.deepEqual(process.skipped.map((r) => r._id), []);
 
   const reject = partitionBulkSelection(rows, 'Rejected');
   assert.equal(reject.eligible.length, 3);
@@ -55,8 +55,8 @@ test('capBulkSelectionIds caps at MAX_BULK_SELECTION while preserving existing p
 });
 
 test('allowedSourceStatusesFor lists valid incoming statuses', () => {
-  assert.deepEqual(allowedSourceStatusesFor('Processed'), ['Approved']);
-  assert.deepEqual(allowedSourceStatusesFor('Query'), ['Pending']);
+  assert.deepEqual(allowedSourceStatusesFor('Processed'), ['Pending', 'Query', 'Postponed', 'Approved']);
+  assert.deepEqual(allowedSourceStatusesFor('Query'), ['Pending', 'Postponed', 'Approved']);
 });
 
 test('amount helpers compute balance, detect advances, and format negative INR cleanly', () => {

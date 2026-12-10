@@ -14,26 +14,51 @@ import PayflowBulkActionBar from './PayflowBulkActionBar';
 import PayflowBulkStatusDialog from './PayflowBulkStatusDialog';
 import { buildPayflowRequestColumns } from './PayflowRequestsColumns';
 import { usePayflowBulkSelection } from './usePayflowBulkSelection';
-import { usePayflowRequestsData, usePayflowRowActions } from './usePayflowRequestsData';
-import { payflowRequestApi } from '../../api/payflowApi';
-import { useAppDispatch } from '../../app/hooks';
+import {
+  usePayflowCodeMaps,
+  usePayflowRequestForm,
+  usePayflowRequestsData,
+  usePayflowRowActions,
+} from './usePayflowRequestsData';
 import { useTableQueryParams } from '../../hooks/useTableQueryParams';
-import { showSnackbar } from '../../features/ui/uiSlice';
-import { REQUEST_STATUS_FILTERS, formatInr, isSelectableRequestStatus } from './payflowRequestConfig';
+import {
+  REQUEST_STATUS_FILTERS,
+  REQUEST_STATUS_STYLES,
+  formatInr,
+  isSelectableRequestStatus,
+} from './payflowRequestConfig';
+
+function chipSxForStatus(filterKey, active) {
+  if (!active) return { fontWeight: 600 };
+  const style = REQUEST_STATUS_STYLES[filterKey];
+  if (!style) {
+    return { fontWeight: 700, bgcolor: '#3a230b', color: '#fff', '&:hover': { bgcolor: '#241404' } };
+  }
+  return {
+    fontWeight: 700,
+    bgcolor: style.color,
+    color: '#fff',
+    borderColor: style.color,
+    '&:hover': { bgcolor: style.color, filter: 'brightness(0.92)' },
+  };
+}
 
 function StatusFilterChips({ status, isAdmin, trashCount, onSelect }) {
   return (
     <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap sx={{ mb: 2 }}>
-      {REQUEST_STATUS_FILTERS.map((s) => (
-        <Chip
-          key={s}
-          label={s}
-          clickable
-          color={status === s ? 'primary' : 'default'}
-          variant={status === s ? 'filled' : 'outlined'}
-          onClick={() => onSelect(s)}
-        />
-      ))}
+      {REQUEST_STATUS_FILTERS.map((s) => {
+        const active = status === s;
+        return (
+          <Chip
+            key={s}
+            label={s}
+            clickable
+            variant={active ? 'filled' : 'outlined'}
+            sx={chipSxForStatus(s, active)}
+            onClick={() => onSelect(s)}
+          />
+        );
+      })}
       {isAdmin && (
         <Chip
           icon={<DeleteOutlineIcon fontSize="small" />}
@@ -41,6 +66,7 @@ function StatusFilterChips({ status, isAdmin, trashCount, onSelect }) {
           clickable
           color={status === 'Trash' ? 'error' : 'default'}
           variant={status === 'Trash' ? 'filled' : 'outlined'}
+          sx={{ fontWeight: status === 'Trash' ? 700 : 600 }}
           onClick={() => onSelect('Trash')}
         />
       )}
@@ -84,33 +110,17 @@ export default function PayflowRequestsTab({
   onChanged,
   title = 'Total Payment Requests',
 }) {
-  const dispatch = useAppDispatch();
   const table = useTableQueryParams({});
   const [status, setStatus] = useState(trashOnly ? 'Trash' : initialStatus);
   const [selectedId, setSelectedId] = useState(null);
-  const [formOpen, setFormOpen] = useState(openForm);
-  const [submitting, setSubmitting] = useState(false);
 
   const isTrashView = trashOnly || status === 'Trash';
   const canBulkSelect = isAdmin && !isTrashView;
+  const { companyCodes, branchCodes } = usePayflowCodeMaps();
   const { rows, total, trashCount, loading, load } = usePayflowRequestsData({ queryParams: table.queryParams, status, isTrashView });
   const rowActions = usePayflowRowActions({ load, onChanged });
+  const form = usePayflowRequestForm({ initialOpen: openForm, load, onChanged });
   const bulk = usePayflowBulkSelection({ rows, enabled: canBulkSelect, resetKey: `${status}:${isTrashView}`, onReload: load, onChanged });
-
-  const handleCreate = async (values) => {
-    setSubmitting(true);
-    try {
-      await payflowRequestApi.create(values);
-      dispatch(showSnackbar({ message: 'Payment request created' }));
-      setFormOpen(false);
-      load();
-      onChanged?.();
-    } catch (err) {
-      dispatch(showSnackbar({ message: err.response?.data?.message || 'Failed to create request', severity: 'error' }));
-    } finally {
-      setSubmitting(false);
-    }
-  };
 
   const columns = useMemo(
     () =>
@@ -118,11 +128,24 @@ export default function PayflowRequestsTab({
         isAdmin,
         isTrashView,
         actionBusyId: rowActions.actionBusyId,
+        companyCodes,
+        branchCodes,
+        onEdit: form.openEdit,
         onRestore: rowActions.handleRestore,
         onTrash: rowActions.setConfirmTrashRow,
         onPurge: rowActions.setConfirmPurgeRow,
       }),
-    [isAdmin, isTrashView, rowActions.actionBusyId, rowActions.handleRestore, rowActions.setConfirmTrashRow, rowActions.setConfirmPurgeRow]
+    [
+      isAdmin,
+      isTrashView,
+      rowActions.actionBusyId,
+      companyCodes,
+      branchCodes,
+      form.openEdit,
+      rowActions.handleRestore,
+      rowActions.setConfirmTrashRow,
+      rowActions.setConfirmPurgeRow,
+    ]
   );
 
   const checkRowSelectable = useCallback((params) => isSelectableRequestStatus(params.row.status), []);
@@ -136,7 +159,7 @@ export default function PayflowRequestsTab({
       <PageHeader
         title={isTrashView ? 'Trash — Deleted Payment Requests' : title}
         subtitle={`${total} ${isTrashView ? 'deleted ' : ''}payment${total === 1 ? '' : 's'} found`}
-        actions={allowCreate ? <Button startIcon={<AddIcon />} variant="contained" onClick={() => setFormOpen(true)}>New Request</Button> : null}
+        actions={allowCreate ? <Button startIcon={<AddIcon />} variant="contained" onClick={form.openCreate}>New Request</Button> : null}
       />
 
       {!trashOnly && (
@@ -147,7 +170,17 @@ export default function PayflowRequestsTab({
         <PayflowBulkActionBar selectedRows={bulk.selectedRows} busy={bulk.saving} onSelectStatus={bulk.openBulkDialog} onClear={bulk.clearSelection} />
       )}
 
-      <Box>
+      <Box
+        sx={{
+          '& .MuiDataGrid-cell, & .MuiDataGrid-columnHeader': { px: 1 },
+          '& .MuiDataGrid-cellCheckbox, & .MuiDataGrid-columnHeaderCheckbox': {
+            px: 0.25,
+            width: '40px !important',
+            minWidth: '40px !important',
+            maxWidth: '40px !important',
+          },
+        }}
+      >
         <DataTable
           columns={columns}
           rows={rows}
@@ -171,7 +204,13 @@ export default function PayflowRequestsTab({
         />
       </Box>
 
-      <PayflowRequestFormDrawer open={formOpen} submitting={submitting} onClose={() => setFormOpen(false)} onSubmit={handleCreate} />
+      <PayflowRequestFormDrawer
+        open={form.formOpen}
+        initialRequest={form.editingRequest}
+        submitting={form.submitting}
+        onClose={form.closeForm}
+        onSubmit={form.handleSave}
+      />
       <PayflowBulkStatusDialog
         status={bulk.pendingStatus}
         selectedRows={bulk.selectedRows}

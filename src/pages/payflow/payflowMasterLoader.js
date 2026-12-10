@@ -51,3 +51,36 @@ export async function fetchAllPayflowMasterNames(listFn, resource) {
   const records = await fetchAllPayflowMasterRecords(listFn, resource);
   return records.map((d) => d.name);
 }
+
+/** Extracts deduplicated sorted codes from company/branch records (falls back to name if code missing). */
+export function extractMasterCodes(records) {
+  const seen = new Set();
+  return (records || [])
+    .map((rec) => String(rec?.code || rec?.name || '').trim())
+    .filter((code) => {
+      const key = code.toLowerCase();
+      if (!key || seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    })
+    .sort((a, b) => a.localeCompare(b));
+}
+
+/** Builds a case-insensitive map from company/branch name (or code) to its code. */
+export function buildNameToCodeMap(records) {
+  const map = {};
+  (records || []).forEach((rec) => {
+    const code = String(rec?.code || '').trim();
+    const name = String(rec?.name || '').trim();
+    if (!code) return;
+    if (name) map[name.toLowerCase()] = code;
+    map[code.toLowerCase()] = code;
+  });
+  return map;
+}
+
+export function toMasterCode(value, codeMap) {
+  const raw = String(value || '').trim();
+  if (!raw) return '';
+  return codeMap?.[raw.toLowerCase()] || raw;
+}

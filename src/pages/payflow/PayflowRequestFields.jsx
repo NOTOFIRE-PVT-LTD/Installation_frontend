@@ -29,10 +29,20 @@ const QUICK_ADD_LINK_SX = {
   '&&&:hover': { background: 'rgba(37, 99, 235, 0.08) !important', boxShadow: 'none !important' },
 };
 
+function optionValue(opt) {
+  if (opt && typeof opt === 'object') return opt.value ?? opt.label ?? '';
+  return opt || '';
+}
+
+function optionLabel(opt) {
+  if (opt && typeof opt === 'object') return opt.label || '';
+  return String(opt || '');
+}
+
 function appendQuickAddOption(options, params, singular) {
   const filtered = defaultFilter(options, params);
   const typed = (params.inputValue || '').trim();
-  const exists = options.some((opt) => String(opt).toLowerCase() === typed.toLowerCase());
+  const exists = options.some((opt) => optionLabel(opt).toLowerCase() === typed.toLowerCase());
   if (!exists) {
     filtered.push({
       __addNew: true,
@@ -120,49 +130,56 @@ export function FormSelectField({ control, name, label, items, required = false,
 export function FormComboField({ control, name, label, options, placeholder, required = true, addLabel, onQuickAdd }) {
   const singular = addLabel || label;
   const [typedText, setTypedText] = useState('');
+  const list = options || [];
   return (
     <Controller
       name={name}
       control={control}
-      render={({ field, fieldState: { error } }) => (
-        <Box>
-          <Autocomplete
-            options={options || []}
-            value={field.value || null}
-            getOptionLabel={(opt) => (typeof opt === 'object' ? opt?.label || '' : String(opt || ''))}
-            filterOptions={onQuickAdd ? (opts, params) => appendQuickAddOption(opts, params, singular) : undefined}
-            renderOption={onQuickAdd ? renderQuickAddOption : undefined}
-            onInputChange={(_, val, reason) => {
-              if (reason === 'input') setTypedText(val);
-              if (reason === 'clear') setTypedText('');
-            }}
-            onChange={(_, v) => {
-              if (typeof v === 'object' && v?.__addNew) {
-                onQuickAdd?.(v.inputValue || typedText);
-                return;
-              }
-              setTypedText('');
-              field.onChange(v || '');
-            }}
-            renderInput={(params) => (
-              <TextField
-                {...params}
-                label={label}
-                required={required}
-                placeholder={placeholder}
-                size="small"
-                error={Boolean(error)}
-                helperText={error?.message}
-                sx={LABEL_SX}
-                slotProps={{ inputLabel: { shrink: true } }}
-              />
+      render={({ field, fieldState: { error } }) => {
+        const selected = field.value
+          ? list.find((opt) => optionValue(opt) === field.value) ?? field.value
+          : null;
+        return (
+          <Box>
+            <Autocomplete
+              options={list}
+              value={selected}
+              getOptionLabel={optionLabel}
+              isOptionEqualToValue={(opt, val) => optionValue(opt) === optionValue(val)}
+              filterOptions={onQuickAdd ? (opts, params) => appendQuickAddOption(opts, params, singular) : undefined}
+              renderOption={onQuickAdd ? renderQuickAddOption : undefined}
+              onInputChange={(_, val, reason) => {
+                if (reason === 'input') setTypedText(val);
+                if (reason === 'clear') setTypedText('');
+              }}
+              onChange={(_, v) => {
+                if (typeof v === 'object' && v?.__addNew) {
+                  onQuickAdd?.(v.inputValue || typedText);
+                  return;
+                }
+                setTypedText('');
+                field.onChange(optionValue(v));
+              }}
+              renderInput={(params) => (
+                <TextField
+                  {...params}
+                  label={label}
+                  required={required}
+                  placeholder={placeholder}
+                  size="small"
+                  error={Boolean(error)}
+                  helperText={error?.message}
+                  sx={LABEL_SX}
+                  slotProps={{ inputLabel: { shrink: true } }}
+                />
+              )}
+            />
+            {onQuickAdd && (
+              <QuickAddActionRow label={`Add New ${singular}`} onClick={() => onQuickAdd(typedText || field.value || '')} />
             )}
-          />
-          {onQuickAdd && (
-            <QuickAddActionRow label={`Add New ${singular}`} onClick={() => onQuickAdd(typedText || field.value || '')} />
-          )}
-        </Box>
-      )}
+          </Box>
+        );
+      }}
     />
   );
 }

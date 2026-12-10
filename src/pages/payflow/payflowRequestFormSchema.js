@@ -1,5 +1,5 @@
 import * as yup from 'yup';
-import { isAdvancePayment, roundCurrency } from './payflowRequestConfig';
+import { roundCurrency } from './payflowRequestConfig';
 
 export const MAX_FILE_MB = 10;
 export const ACCEPTED_FILES = 'image/jpeg,image/png,image/webp,application/pdf';
@@ -50,13 +50,6 @@ const num = (label) =>
 
 const req = (label) => yup.string().trim().required(`${label} is required`);
 
-const paymentWithinOutstanding = (val, ctx) => {
-  if (val == null || isAdvancePayment(ctx.parent.payAgainst)) return true;
-  const outstanding = ctx.parent.totalOutstanding;
-  if (outstanding == null || Number.isNaN(outstanding)) return true;
-  return val <= outstanding;
-};
-
 export const payflowRequestSchema = yup.object({
   vendor: req('Vendor name'),
   isNewVendor: yup.boolean(),
@@ -79,15 +72,10 @@ export const payflowRequestSchema = yup.object({
   paymentMode: req('Payment mode'),
   priority: req('Urgency level'),
   payAgainst: req('Pay against'),
-  totalOutstanding: num('Total outstanding amount').required('Total outstanding amount is required'),
+  totalOutstanding: num('Total outstanding amount'),
   amount: num('Payment amount')
     .required('Payment amount is required')
-    .moreThan(0, 'Payment amount must be greater than 0')
-    .test(
-      'lte-outstanding',
-      'Payment amount cannot exceed Total Outstanding Amount (select Advance for advance payments)',
-      paymentWithinOutstanding
-    ),
+    .moreThan(0, 'Payment amount must be greater than 0'),
   priceCheckBy: req('Price check guaranteed by'),
   quantityCheckedBy: yup.string(),
   qualityCheckedBy: yup.string(),
@@ -106,8 +94,10 @@ export const payflowRequestSchema = yup.object({
 
 export function buildRequestPayload(values, users, attachments) {
   const pickUser = (id) => {
-    const u = users.find((x) => x._id === id);
-    return u ? { user: u._id, name: u.name, email: u.email } : undefined;
+    const u = users.find((x) => String(x._id) === String(id));
+    if (!u) return undefined;
+    const realUserId = String(u._id).startsWith('legacy:') ? null : u._id;
+    return { user: realUserId, name: u.name, email: u.email };
   };
   const payload = { ...values };
   delete payload.isNewVendor;
@@ -115,7 +105,10 @@ export function buildRequestPayload(values, users, attachments) {
     ...payload,
     vendorAccountNumber: values.vendorAccountNumber || undefined,
     vendorIfsc: values.vendorIfsc || undefined,
-    totalOutstanding: roundCurrency(values.totalOutstanding),
+    totalOutstanding:
+      values.totalOutstanding === '' || values.totalOutstanding == null
+        ? undefined
+        : roundCurrency(values.totalOutstanding),
     amount: roundCurrency(values.amount),
     cpp: values.cpp === '' || values.cpp == null ? undefined : values.cpp,
     priceCheckBy: pickUser(values.priceCheckBy),

@@ -1,10 +1,18 @@
 import { useEffect, useState } from 'react';
 import { payflowApi, payflowRequestApi } from '../../api/payflowApi';
 import { PAYFLOW_FORM_MASTERS } from './payflowRequestFormSchema';
-import { fetchAllPayflowMasterNames, fetchAllPayflowMasterRecords } from './payflowMasterLoader';
+import {
+  buildNameToCodeMap,
+  extractMasterCodes,
+  fetchAllPayflowMasterNames,
+  fetchAllPayflowMasterRecords,
+} from './payflowMasterLoader';
+
+const CODE_ONLY_RESOURCES = new Set(['companies', 'branches']);
 
 export function usePayflowDrawerOptions(open) {
   const [options, setOptions] = useState({});
+  const [codeMaps, setCodeMaps] = useState({ companyCodes: {}, branchCodes: {} });
   const [users, setUsers] = useState([]);
   const [vendorOptions, setVendorOptions] = useState([]);
 
@@ -22,6 +30,15 @@ export function usePayflowDrawerOptions(open) {
 
     PAYFLOW_FORM_MASTERS.forEach(async ([resource, key]) => {
       try {
+        if (CODE_ONLY_RESOURCES.has(resource)) {
+          const records = await fetchAllPayflowMasterRecords(payflowApi.list, resource);
+          if (!cancelled) {
+            setOptions((prev) => ({ ...prev, [key]: extractMasterCodes(records) }));
+            const mapKey = resource === 'companies' ? 'companyCodes' : 'branchCodes';
+            setCodeMaps((prev) => ({ ...prev, [mapKey]: buildNameToCodeMap(records) }));
+          }
+          return;
+        }
         const names = await fetchAllPayflowMasterNames(payflowApi.list, resource);
         if (!cancelled) setOptions((prev) => ({ ...prev, [key]: names }));
       } catch {
@@ -47,5 +64,5 @@ export function usePayflowDrawerOptions(open) {
   const addMasterOption = (key, name) =>
     setOptions((prev) => ({ ...prev, [key]: [name, ...(prev[key] || []).filter((n) => n !== name)] }));
 
-  return { options, users, vendorOptions, addVendorOption, addMasterOption };
+  return { options, codeMaps, users, vendorOptions, addVendorOption, addMasterOption };
 }

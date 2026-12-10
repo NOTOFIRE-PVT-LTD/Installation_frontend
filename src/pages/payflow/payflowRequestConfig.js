@@ -18,10 +18,10 @@ export const PRIORITY_STYLES = {
 
 // Mirrors STATUS_TRANSITIONS on the backend; the backend remains the source of truth.
 export const STATUS_TRANSITIONS = {
-  Pending: ['Approved', 'Rejected', 'Query', 'Postponed'],
-  Query: ['Pending', 'Approved', 'Rejected', 'Postponed'],
-  Postponed: ['Pending', 'Approved', 'Rejected'],
-  Approved: ['Processed', 'Rejected', 'Postponed'],
+  Pending: ['Approved', 'Processed', 'Rejected', 'Query', 'Postponed'],
+  Query: ['Pending', 'Approved', 'Processed', 'Rejected', 'Postponed'],
+  Postponed: ['Pending', 'Approved', 'Processed', 'Rejected', 'Query'],
+  Approved: ['Processed', 'Rejected', 'Postponed', 'Query'],
   Processed: [],
   Rejected: [],
 };
@@ -29,12 +29,12 @@ export const STATUS_TRANSITIONS = {
 export const MAX_BULK_SELECTION = 10;
 
 export const STATUS_ACTIONS = {
-  Rejected: { label: 'Reject', color: '#ef4444', needsRemark: true },
-  Query: { label: 'Query', color: '#f59e0b', needsRemark: true },
-  Postponed: { label: 'Postpone', color: '#e5e7eb', textColor: '#111827' },
-  Approved: { label: 'Approve', color: '#10b981' },
-  Processed: { label: 'Processed', color: '#2437ff' },
-  Pending: { label: 'Reopen', color: '#6b7280' },
+  Rejected: { label: 'Reject', color: '#ef4444', hoverColor: '#dc2626', borderColor: '#dc2626', textColor: '#ffffff', needsRemark: true },
+  Query: { label: 'Query', color: '#f59e0b', hoverColor: '#d97706', borderColor: '#d97706', textColor: '#ffffff', needsRemark: true },
+  Postponed: { label: 'Postpone', color: '#e5e7eb', hoverColor: '#d1d5db', borderColor: '#cbd5e1', textColor: '#1f2937' },
+  Approved: { label: 'Approve', color: '#10b981', hoverColor: '#059669', borderColor: '#059669', textColor: '#ffffff' },
+  Processed: { label: 'Processed', color: '#2437ff', hoverColor: '#1d2ed6', borderColor: '#1d2ed6', textColor: '#ffffff' },
+  Pending: { label: 'Reopen', color: '#64748b', hoverColor: '#475569', borderColor: '#475569', textColor: '#ffffff' },
 };
 
 export const BULK_STATUS_ACTIONS = [

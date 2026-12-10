@@ -3,28 +3,24 @@ import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import Chip from '@mui/material/Chip';
 import CircularProgress from '@mui/material/CircularProgress';
-import Dialog from '@mui/material/Dialog';
-import DialogActions from '@mui/material/DialogActions';
-import DialogContent from '@mui/material/DialogContent';
-import DialogTitle from '@mui/material/DialogTitle';
 import Divider from '@mui/material/Divider';
 import Paper from '@mui/material/Paper';
 import Stack from '@mui/material/Stack';
-import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
 import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 import DeleteOutlineIcon from '@mui/icons-material/DeleteOutline';
 import DeleteForeverOutlinedIcon from '@mui/icons-material/DeleteForeverOutlined';
+import EditOutlinedIcon from '@mui/icons-material/EditOutlined';
 import RestoreFromTrashOutlinedIcon from '@mui/icons-material/RestoreFromTrashOutlined';
 import ConfirmDialog from '../../components/common/ConfirmDialog';
+import PayflowRequestFormDrawer from './PayflowRequestFormDrawer';
+import PayflowStatusActions from './PayflowStatusActions';
 import { payflowRequestApi } from '../../api/payflowApi';
 import { useAppDispatch } from '../../app/hooks';
 import { showSnackbar } from '../../features/ui/uiSlice';
 import {
-  ACTION_ORDER,
   PRIORITY_STYLES,
   REQUEST_STATUS_STYLES,
-  STATUS_ACTIONS,
   formatInr,
 } from './payflowRequestConfig';
 
@@ -73,6 +69,8 @@ export default function PayflowRequestDetail({ requestId, isAdmin = false, onBac
   const [confirmTrash, setConfirmTrash] = useState(false);
   const [confirmPurge, setConfirmPurge] = useState(false);
   const [trashBusy, setTrashBusy] = useState(false);
+  const [editOpen, setEditOpen] = useState(false);
+  const [editSaving, setEditSaving] = useState(false);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -156,6 +154,21 @@ export default function PayflowRequestDetail({ requestId, isAdmin = false, onBac
     }
   };
 
+  const handleSaveEdit = async (values) => {
+    setEditSaving(true);
+    try {
+      const { data } = await payflowRequestApi.update(requestId, values);
+      setRequest(data.data);
+      dispatch(showSnackbar({ message: 'Payment request updated' }));
+      setEditOpen(false);
+      onChanged?.();
+    } catch (err) {
+      dispatch(showSnackbar({ message: err.response?.data?.message || 'Failed to update payment request', severity: 'error' }));
+    } finally {
+      setEditSaving(false);
+    }
+  };
+
   if (loading && !request) {
     return (
       <Box sx={{ display: 'grid', placeItems: 'center', py: 10 }}>
@@ -180,8 +193,6 @@ export default function PayflowRequestDetail({ requestId, isAdmin = false, onBac
       email: person?.user?.email || person?.email || '',
     },
   ]).filter(([, person]) => person.name || person.email);
-  const actions = ACTION_ORDER.filter((s) => request.allowedStatuses?.includes(s));
-  const pendingAction = pendingStatus ? STATUS_ACTIONS[pendingStatus] : null;
 
   return (
     <Box>
@@ -198,43 +209,71 @@ export default function PayflowRequestDetail({ requestId, isAdmin = false, onBac
           )}
         </Stack>
 
-        {isAdmin && (
-          request.isDeleted ? (
-            <Stack direction="row" spacing={1}>
+        <Stack direction="row" spacing={1} alignItems="center">
+          {request.status === 'Pending' && !request.isDeleted && (
+            <Button
+              variant="contained"
+              disableElevation
+              startIcon={<EditOutlinedIcon />}
+              onClick={() => setEditOpen(true)}
+              sx={{
+                '&&&': {
+                  minHeight: '34px !important',
+                  padding: '6px 14px !important',
+                  borderRadius: '8px !important',
+                  fontWeight: '600 !important',
+                  textTransform: 'none !important',
+                  background: '#2563eb !important',
+                  color: '#ffffff !important',
+                  border: '1px solid #1d4ed8 !important',
+                  boxShadow: 'none !important',
+                },
+                '&&&::before': { display: 'none' },
+                '&&& .MuiSvgIcon-root': { color: '#ffffff !important' },
+                '&&&:hover': { background: '#1d4ed8 !important', boxShadow: '0 4px 10px rgba(37,99,235,0.22) !important' },
+              }}
+            >
+              Edit Request
+            </Button>
+          )}
+          {isAdmin && (
+            request.isDeleted ? (
+              <Stack direction="row" spacing={1}>
+                <Button
+                  variant="outlined"
+                  color="primary"
+                  startIcon={<RestoreFromTrashOutlinedIcon />}
+                  disabled={trashBusy}
+                  onClick={handleRestore}
+                  sx={{ fontWeight: 600 }}
+                >
+                  Restore from Trash
+                </Button>
+                <Button
+                  variant="contained"
+                  color="error"
+                  startIcon={<DeleteForeverOutlinedIcon />}
+                  disabled={trashBusy}
+                  onClick={() => setConfirmPurge(true)}
+                  sx={{ fontWeight: 600 }}
+                >
+                  Delete Permanently
+                </Button>
+              </Stack>
+            ) : (
               <Button
                 variant="outlined"
-                color="primary"
-                startIcon={<RestoreFromTrashOutlinedIcon />}
-                disabled={trashBusy}
-                onClick={handleRestore}
-                sx={{ fontWeight: 600 }}
-              >
-                Restore from Trash
-              </Button>
-              <Button
-                variant="contained"
                 color="error"
-                startIcon={<DeleteForeverOutlinedIcon />}
+                startIcon={<DeleteOutlineIcon />}
                 disabled={trashBusy}
-                onClick={() => setConfirmPurge(true)}
+                onClick={() => setConfirmTrash(true)}
                 sx={{ fontWeight: 600 }}
               >
-                Delete Permanently
+                Delete (Move to Trash)
               </Button>
-            </Stack>
-          ) : (
-            <Button
-              variant="outlined"
-              color="error"
-              startIcon={<DeleteOutlineIcon />}
-              disabled={trashBusy}
-              onClick={() => setConfirmTrash(true)}
-              sx={{ fontWeight: 600 }}
-            >
-              Delete (Move to Trash)
-            </Button>
-          )
-        )}
+            )
+          )}
+        </Stack>
       </Stack>
 
       <Paper variant="outlined" sx={{ p: { xs: 2, md: 3 }, borderRadius: 3, maxWidth: 900 }}>
@@ -370,63 +409,25 @@ export default function PayflowRequestDetail({ requestId, isAdmin = false, onBac
           </Box>
         )}
 
-        <Stack direction="row" spacing={1.5} flexWrap="wrap" useFlexGap sx={{ mt: 4 }}>
-          {actions.length === 0 ? (
-            <Typography variant="body2" color="text.secondary">
-              This request is {request.status.toLowerCase()} — no further actions available.
-            </Typography>
-          ) : (
-            actions.map((s) => {
-              const a = STATUS_ACTIONS[s];
-              return (
-                <Button
-                  key={s}
-                  variant="contained"
-                  disableElevation
-                  onClick={() => openAction(s)}
-                  sx={{ bgcolor: a.color, color: a.textColor || '#fff', fontWeight: 600, '&:hover': { bgcolor: a.color, filter: 'brightness(0.92)' } }}
-                >
-                  {a.label}
-                </Button>
-              );
-            })
-          )}
-        </Stack>
+        <PayflowStatusActions
+          request={request}
+          pendingStatus={pendingStatus}
+          remark={remark}
+          saving={saving}
+          onOpenAction={openAction}
+          onRemarkChange={setRemark}
+          onCloseDialog={() => setPendingStatus(null)}
+          onConfirmStatus={confirmStatus}
+        />
       </Paper>
 
-      <Dialog open={Boolean(pendingStatus)} onClose={() => !saving && setPendingStatus(null)} fullWidth maxWidth="xs">
-        <DialogTitle sx={{ fontWeight: 700 }}>
-          {pendingAction?.label} request #{request.srNo}?
-        </DialogTitle>
-        <DialogContent>
-          <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
-            Status will change from <b>{request.status}</b> to <b>{pendingStatus}</b>.
-          </Typography>
-          <TextField
-            autoFocus
-            fullWidth
-            multiline
-            minRows={2}
-            size="small"
-            label={pendingAction?.needsRemark ? 'Remark (required)' : 'Remark (optional)'}
-            value={remark}
-            onChange={(e) => setRemark(e.target.value)}
-            slotProps={{ htmlInput: { maxLength: 500 } }}
-          />
-        </DialogContent>
-        <DialogActions sx={{ px: 3, pb: 2 }}>
-          <Button onClick={() => setPendingStatus(null)} disabled={saving}>
-            Cancel
-          </Button>
-          <Button
-            variant="contained"
-            onClick={confirmStatus}
-            disabled={saving || (pendingAction?.needsRemark && !remark.trim())}
-          >
-            {saving ? 'Saving…' : 'Confirm'}
-          </Button>
-        </DialogActions>
-      </Dialog>
+      <PayflowRequestFormDrawer
+        open={editOpen}
+        initialRequest={request}
+        submitting={editSaving}
+        onClose={() => setEditOpen(false)}
+        onSubmit={handleSaveEdit}
+      />
 
       <ConfirmDialog
         open={confirmTrash}

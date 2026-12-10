@@ -1,7 +1,32 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { payflowRequestApi } from '../../api/payflowApi';
+import { payflowApi, payflowRequestApi } from '../../api/payflowApi';
 import { useAppDispatch } from '../../app/hooks';
 import { showSnackbar } from '../../features/ui/uiSlice';
+import { buildNameToCodeMap, fetchAllPayflowMasterRecords } from './payflowMasterLoader';
+
+export function usePayflowCodeMaps() {
+  const [maps, setMaps] = useState({ companyCodes: {}, branchCodes: {} });
+
+  useEffect(() => {
+    let cancelled = false;
+    Promise.all([
+      fetchAllPayflowMasterRecords(payflowApi.list, 'companies').catch(() => []),
+      fetchAllPayflowMasterRecords(payflowApi.list, 'branches').catch(() => []),
+    ]).then(([companies, branches]) => {
+      if (!cancelled) {
+        setMaps({
+          companyCodes: buildNameToCodeMap(companies),
+          branchCodes: buildNameToCodeMap(branches),
+        });
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  return maps;
+}
 
 export function usePayflowRequestsData({ queryParams, status, isTrashView }) {
   const dispatch = useAppDispatch();
@@ -95,4 +120,56 @@ export function usePayflowRowActions({ load, onChanged }) {
     handleRestore,
     handleDeletePermanently,
   };
+}
+
+export function usePayflowRequestForm({ initialOpen = false, load, onChanged }) {
+  const dispatch = useAppDispatch();
+  const [formOpen, setFormOpen] = useState(initialOpen);
+  const [editingRequest, setEditingRequest] = useState(null);
+  const [submitting, setSubmitting] = useState(false);
+
+  const openCreate = () => {
+    setEditingRequest(null);
+    setFormOpen(true);
+  };
+
+  const closeForm = () => {
+    setFormOpen(false);
+    setEditingRequest(null);
+  };
+
+  const openEdit = useCallback(
+    async (row) => {
+      try {
+        const { data } = await payflowRequestApi.get(row._id);
+        setEditingRequest(data.data);
+        setFormOpen(true);
+      } catch (err) {
+        dispatch(showSnackbar({ message: err.response?.data?.message || 'Failed to load payment request', severity: 'error' }));
+      }
+    },
+    [dispatch]
+  );
+
+  const handleSave = async (values) => {
+    setSubmitting(true);
+    try {
+      if (editingRequest?._id) {
+        await payflowRequestApi.update(editingRequest._id, values);
+        dispatch(showSnackbar({ message: 'Payment request updated' }));
+      } else {
+        await payflowRequestApi.create(values);
+        dispatch(showSnackbar({ message: 'Payment request created' }));
+      }
+      closeForm();
+      load();
+      onChanged?.();
+    } catch (err) {
+      dispatch(showSnackbar({ message: err.response?.data?.message || 'Failed to save payment request', severity: 'error' }));
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  return { formOpen, editingRequest, submitting, openCreate, openEdit, closeForm, handleSave };
 }

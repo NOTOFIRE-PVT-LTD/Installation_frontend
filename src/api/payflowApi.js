@@ -16,6 +16,7 @@ export const payflowRequestApi = {
   exportExcel: (params) => axiosInstance.get('/payflow/payment-requests/export/excel', { params, responseType: 'blob' }),
   get: (id) => axiosInstance.get(`/payflow/payment-requests/${id}`),
   create: (payload) => axiosInstance.post('/payflow/payment-requests', payload),
+  update: (id, payload) => axiosInstance.put(`/payflow/payment-requests/${id}`, payload),
   changeStatus: (id, payload) => axiosInstance.patch(`/payflow/payment-requests/${id}/status`, payload),
   bulkChangeStatus: (payload) => axiosInstance.patch('/payflow/payment-requests/bulk-status', payload),
   moveToTrash: (id) => axiosInstance.delete(`/payflow/payment-requests/${id}`),
