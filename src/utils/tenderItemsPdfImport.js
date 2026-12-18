@@ -1,13 +1,12 @@
 import { getDocument, GlobalWorkerOptions } from 'pdfjs-dist';
 import pdfWorker from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
 import { nitTenderApi } from '../api/nitTenderApi';
+import { selectScanPageNumbers, renderPdfPagesAsJpegs } from './pdfScanRender';
 
 GlobalWorkerOptions.workerSrc = pdfWorker;
 
 /** Reads every page's text layer as positioned tokens (PDF space, origin bottom-left). */
-async function readPageTokens(file) {
-  const data = await file.arrayBuffer();
-  const pdf = await getDocument({ data, disableRange: true, disableStream: true }).promise;
+async function readPageTokens(pdf) {
   const pages = [];
 
   for (let pageNum = 1; pageNum <= pdf.numPages; pageNum += 1) {
@@ -84,53 +83,71 @@ function pagesToAiText(pages) {
     .join('\n\n');
 }
 
+async function extractPdfPayload(file) {
+  const data = await file.arrayBuffer();
+  let pdf = null;
+  try {
+    pdf = await getDocument({ data, disableRange: true, disableStream: true }).promise;
+    const pages = await readPageTokens(pdf);
+    const text = pagesToAiText(pages);
+    const scanPages = selectScanPageNumbers(pages, text);
+    const images = scanPages.length ? await renderPdfPagesAsJpegs(pdf, scanPages) : [];
+    return { text, images };
+  } catch (err) {
+    if (/password/i.test(err?.message || '')) {
+      throw new Error('This PDF is password protected. Remove the password and try again.');
+    }
+    throw new Error('Could not open that PDF — it may be corrupt or password protected.');
+  } finally {
+    if (pdf && typeof pdf.destroy === 'function') {
+      await pdf.destroy().catch(() => {});
+    }
+  }
+}
+
+function formatParsedResult(result, usedImages) {
+  const items = Array.isArray(result.items) ? result.items : [];
+  if (!items.length) {
+    throw new Error('AI could not find any item rows in that PDF.');
+  }
+
+  const baseProvider = result.provider || 'ai';
+  const usedOcr = Boolean(result.usedOcr || usedImages);
+  return {
+    items: items.map((item) => ({
+      itemName: String(item.itemName || '').trim(),
+      quantity: item.quantity ?? null,
+      amount: item.amount ?? null,
+    })),
+    amountUnit: result.amountUnit || '',
+    provider: usedOcr ? `${baseProvider} OCR` : baseProvider,
+    usedOcr,
+    columns: {
+      itemName: true,
+      quantity: items.some((item) => item.quantity != null),
+      amount: items.some((item) => item.amount != null),
+    },
+  };
+}
+
 /**
- * Parses tender item rows from an uploaded PDF using AI on the server.
- * Returns { items: [{ itemName, quantity, amount }], amountUnit, columns, provider }.
+ * Parses tender item rows from an uploaded PDF (digital text or scanned pages) using AI.
+ * Returns { items: [{ itemName, quantity, amount }], amountUnit, columns, provider, usedOcr }.
  */
 export async function parseTenderItemsPdf(file) {
   if (!file) throw new Error('No file selected.');
   const isPdf = file.type === 'application/pdf' || /\.pdf$/i.test(file.name || '');
   if (!isPdf) throw new Error('Please upload a PDF file.');
 
-  let pages;
-  try {
-    pages = await readPageTokens(file);
-  } catch {
-    throw new Error('Could not open that PDF — it may be corrupt or password protected.');
-  }
-
-  if (!pages.some((tokens) => tokens.length)) {
-    throw new Error('This PDF has no selectable text (it looks like a scan). Enter the items manually.');
-  }
-
-  const text = pagesToAiText(pages);
-  if (!text.trim()) {
-    throw new Error('Could not read text from that PDF.');
+  const { text, images } = await extractPdfPayload(file);
+  if (!text.trim() && !images.length) {
+    throw new Error('Could not read text or page images from that PDF.');
   }
 
   try {
-    const { data } = await nitTenderApi.parseItems({ text });
-    const result = data?.data || {};
-    const items = Array.isArray(result.items) ? result.items : [];
-    if (!items.length) {
-      throw new Error('AI could not find any item rows in that PDF.');
-    }
-
-    return {
-      items: items.map((item) => ({
-        itemName: String(item.itemName || '').trim(),
-        quantity: item.quantity ?? null,
-        amount: item.amount ?? null,
-      })),
-      amountUnit: result.amountUnit || '',
-      provider: result.provider || 'ai',
-      columns: {
-        itemName: true,
-        quantity: items.some((item) => item.quantity != null),
-        amount: items.some((item) => item.amount != null),
-      },
-    };
+    const requestBody = images.length ? { text, images } : { text };
+    const { data } = await nitTenderApi.parseItems(requestBody);
+    return formatParsedResult(data?.data || {}, images.length > 0);
   } catch (error) {
     const message =
       error?.response?.data?.message ||
