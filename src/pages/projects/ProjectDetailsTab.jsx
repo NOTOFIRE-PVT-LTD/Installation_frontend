@@ -16,8 +16,6 @@ import RHFTextField from '../../components/common/FormFields/RHFTextField';
 import RHFSelect from '../../components/common/FormFields/RHFSelect';
 import RHFUnitSelect from '../../components/common/FormFields/RHFUnitSelect';
 import RHFDatePicker from '../../components/common/FormFields/RHFDatePicker';
-import DocumentDropzone from '../../components/common/FileUpload/DocumentDropzone';
-import MultiVideoDropzone from '../../components/common/FileUpload/MultiVideoDropzone';
 import { useAppDispatch } from '../../app/hooks';
 import { createProject, updateProject } from '../../features/projects/projectsThunks';
 import { showSnackbar } from '../../features/ui/uiSlice';
@@ -25,6 +23,8 @@ import { projectApi } from '../../api/projectApi';
 import { nitTenderApi } from '../../api/nitTenderApi';
 import { mergeInstallerOptions } from './projectInstallerOptions';
 import { PROJECT_OUTLINE_TEAL_BTN_SX, PROJECT_PRIMARY_BTN_SX } from './projectButtonStyles';
+import ProjectDocumentsSection from './ProjectDocumentsSection';
+import { isValidOptionalDriveLink, normalizeDriveLink } from './checklistStorageLink';
 
 // yup's number schema transforms a blank string to NaN, which then fails typeError() even
 // though the field is notRequired() — treat blank input as 0 instead of failing validation.
@@ -85,6 +85,10 @@ const schema = yup.object({
   targetDate: yup.string().nullable().notRequired(),
   reasonForDelay: yup.string().notRequired(),
   supervisorName: yup.string().notRequired(),
+  checklistStorageLink: yup
+    .string()
+    .test('valid-drive-link', 'Enter a valid link (e.g. https://drive.google.com/...)', isValidOptionalDriveLink)
+    .notRequired(),
   totalInstallationAmount: optionalNumber(),
   bonusPercentOverride: optionalNullableNumber().max(100),
   totalUnits: yup.object({
@@ -158,6 +162,7 @@ const defaultValues = {
   targetDate: null,
   reasonForDelay: '',
   supervisorName: '',
+  checklistStorageLink: '',
   totalInstallationAmount: '',
   bonusPercentOverride: '',
   totalUnits: {
@@ -201,7 +206,6 @@ export default function ProjectDetailsTab({ project, canManage, isAdmin, onSaved
   const isEdit = Boolean(project);
   const readOnly = !canManage;
 
-  const [checklistPdf, setChecklistPdf] = useState(null);
   const [commissioningVideos, setCommissioningVideos] = useState([]);
   const [installationInvoiceDoc, setInstallationInvoiceDoc] = useState(null);
   const [supplyInvoiceDoc, setSupplyInvoiceDoc] = useState(null);
@@ -316,6 +320,7 @@ export default function ProjectDetailsTab({ project, canManage, isAdmin, onSaved
         targetDate: project.targetDate?.slice(0, 10) || null,
         reasonForDelay: project.reasonForDelay || '',
         supervisorName: project.supervisorName || '',
+        checklistStorageLink: project.checklistStorageLink || '',
         totalInstallationAmount: project.totalInstallationAmount ?? '',
         bonusPercentOverride: project.bonusPercentOverride ?? '',
         totalUnits: {
@@ -348,7 +353,6 @@ export default function ProjectDetailsTab({ project, canManage, isAdmin, onSaved
           complaintsOrIssues: project.installerRatings?.complaintsOrIssues || '',
         },
       });
-      setChecklistPdf(project.checklistPdf ? { ...project.checklistPdf, name: 'Checklist.pdf' } : null);
       setCommissioningVideos(
         (project.commissioningVideos || []).map((v, i) => ({ ...v, name: `Commissioning Video ${i + 1}` }))
       );
@@ -361,7 +365,6 @@ export default function ProjectDetailsTab({ project, canManage, isAdmin, onSaved
       );
     } else {
       methods.reset(defaultValues);
-      setChecklistPdf(null);
       setCommissioningVideos([]);
       setInstallationInvoiceDoc(null);
       setSupplyInvoiceDoc(null);
@@ -436,6 +439,7 @@ export default function ProjectDetailsTab({ project, canManage, isAdmin, onSaved
     const formData = new FormData();
 
     TEXT_FIELDS.forEach((field) => formData.append(field, values[field] || ''));
+    formData.append('checklistStorageLink', normalizeDriveLink(values.checklistStorageLink));
     formData.append('assignedInstallers', JSON.stringify(values.assignedInstallers || []));
     NUMBER_FIELDS.forEach((field) => formData.append(field, values[field]));
     DATE_FIELDS.forEach((field) => {
@@ -464,7 +468,6 @@ export default function ProjectDetailsTab({ project, canManage, isAdmin, onSaved
       );
     }
 
-    if (checklistPdf?.file) formData.append('checklistPdf', checklistPdf.file);
     commissioningVideos.filter((v) => v.file).forEach((v) => formData.append('commissioningVideos', v.file));
     if (installationInvoiceDoc?.file) formData.append('installationInvoiceDoc', installationInvoiceDoc.file);
     if (supplyInvoiceDoc?.file) formData.append('supplyInvoiceDoc', supplyInvoiceDoc.file);
@@ -863,47 +866,19 @@ export default function ProjectDetailsTab({ project, canManage, isAdmin, onSaved
           </Grid>
         </Grid>
 
-        {isAdmin && (
-          <>
-            <Divider sx={{ my: 1.75 }} />
-            <Typography sx={{ fontWeight: 700, fontSize: '0.75rem', mb: 1, color: 'text.secondary', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
-              Documents
-            </Typography>
-            <Grid container spacing={1.25}>
-              <Grid item xs={12} sm={6}>
-                <DocumentDropzone value={checklistPdf} onChange={readOnly ? () => {} : setChecklistPdf} label="Checklist Storage (PDF)" />
-              </Grid>
-              <Grid item xs={12} sm={6}>
-                <MultiVideoDropzone
-                  value={commissioningVideos}
-                  onChange={readOnly ? () => {} : setCommissioningVideos}
-                  label="Commissioning Videos"
-                />
-              </Grid>
-              <Grid item xs={12} sm={6}>
-                <DocumentDropzone
-                  value={installationInvoiceDoc}
-                  onChange={readOnly ? () => {} : setInstallationInvoiceDoc}
-                  label="Installation Invoice"
-                />
-              </Grid>
-              <Grid item xs={12} sm={6}>
-                <DocumentDropzone
-                  value={supplyInvoiceDoc}
-                  onChange={readOnly ? () => {} : setSupplyInvoiceDoc}
-                  label="Supply Invoice"
-                />
-              </Grid>
-              <Grid item xs={12} sm={6}>
-                <DocumentDropzone
-                  value={installationPoDoc}
-                  onChange={readOnly ? () => {} : setInstallationPoDoc}
-                  label="Installation PO"
-                />
-              </Grid>
-            </Grid>
-          </>
-        )}
+        <ProjectDocumentsSection
+          isAdmin={isAdmin}
+          readOnly={readOnly}
+          legacyChecklistPdf={project?.checklistPdf || null}
+          commissioningVideos={commissioningVideos}
+          onCommissioningVideosChange={setCommissioningVideos}
+          installationInvoiceDoc={installationInvoiceDoc}
+          onInstallationInvoiceDocChange={setInstallationInvoiceDoc}
+          supplyInvoiceDoc={supplyInvoiceDoc}
+          onSupplyInvoiceDocChange={setSupplyInvoiceDoc}
+          installationPoDoc={installationPoDoc}
+          onInstallationPoDocChange={setInstallationPoDoc}
+        />
 
         {canManage && (
           <>

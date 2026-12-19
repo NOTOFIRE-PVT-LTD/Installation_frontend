@@ -8,6 +8,23 @@ export default defineConfig(({ mode }) => {
   return {
     base,
     plugins: [react()],
+    optimizeDeps: {
+      include: [
+        'react',
+        'react-dom',
+        'react-router-dom',
+        'react-redux',
+        '@reduxjs/toolkit',
+        '@mui/material',
+        '@emotion/react',
+        '@emotion/styled',
+        'axios',
+        'dayjs',
+        'react-hook-form',
+        'yup',
+        'recharts',
+      ],
+    },
     server: {
       host: true,
       port: 5173,
