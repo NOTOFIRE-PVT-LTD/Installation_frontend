@@ -124,6 +124,37 @@ export const STATUS_CONFIG = {
   },
 };
 
+const STATUS_ALIASES = {
+  Open: 'NEW',
+  OPEN: 'NEW',
+  'In Progress': 'IN_PROGRESS',
+  'IN PROGRESS': 'IN_PROGRESS',
+  Resolved: 'RESOLVED',
+  Closed: 'CLOSED',
+};
+
+export function normalizeComplaintStatus(status) {
+  const raw = String(status || '').trim();
+  if (!raw) return 'NEW';
+  return STATUS_ALIASES[raw] || raw.toUpperCase().replace(/\s+/g, '_');
+}
+
+const WORKER_STATUS_VALUES = ['IN_PROGRESS', 'PENDING', 'RESOLVED'];
+
+export function complaintStatusOptions(currentStatus, { isSuperAdmin = false } = {}) {
+  const current = normalizeComplaintStatus(currentStatus);
+  const values = [current, ...(ALLOWED_TRANSITIONS[current] || [])];
+  if (isSuperAdmin) {
+    for (const value of WORKER_STATUS_VALUES) {
+      if (!values.includes(value)) values.push(value);
+    }
+  }
+  return [...new Set(values)].map((value) => ({
+    value,
+    label: STATUS_CONFIG[value]?.label || value,
+  }));
+}
+
 export const ALLOWED_TRANSITIONS = {
   NEW: ['ACKNOWLEDGED', 'ASSIGNED'],
   ACKNOWLEDGED: ['ASSIGNED', 'IN_PROGRESS'],

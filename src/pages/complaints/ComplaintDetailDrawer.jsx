@@ -9,22 +9,16 @@ import { complaintApi } from '../../api/complaintApi';
 import { useAppDispatch } from '../../app/hooks';
 import { useAuth } from '../../hooks/useAuth';
 import { showSnackbar } from '../../features/ui/uiSlice';
-import { STATUS_CONFIG } from './complaintUtils';
+import { complaintStatusOptions, normalizeComplaintStatus } from './complaintUtils';
 import ComplaintDetailHeader from './ComplaintDetailHeader';
 import ComplaintDetailStatusSection from './ComplaintDetailStatusSection';
 import ComplaintDetailOverview from './ComplaintDetailOverview';
 import ComplaintDetailResolutionSection from './ComplaintDetailResolutionSection';
 import ComplaintDetailTimeline from './ComplaintDetailTimeline';
 
-const WORKER_STATUS_OPTIONS = [
-  { value: 'IN_PROGRESS', label: 'In Progress' },
-  { value: 'PENDING', label: 'Pending' },
-  { value: 'RESOLVED', label: 'Resolved' },
-];
-
 function buildPayload(formData, complaint) {
   const p = {};
-  const normStatus = String(formData.status || '').toUpperCase();
+  const normStatus = normalizeComplaintStatus(formData.status);
   const fields = ['customerName', 'designation', 'division', 'contactNumber', 'whatsappNumber', 'email', 'productSerialNumber', 'category', 'description', 'resolutionNotes'];
   fields.forEach((k) => { if (formData[k] !== (complaint[k] || '')) p[k] = formData[k]; });
   if (formData.customerOrganization !== (complaint.customerOrganization || complaint.companyName || '')) {
@@ -36,9 +30,10 @@ function buildPayload(formData, complaint) {
   if (formData.productName !== (complaint.productName || complaint.product || '')) {
     p.productName = formData.productName; p.product = formData.productName;
   }
-  if (formData.status !== complaint.status) p.status = formData.status;
+  if (normStatus !== normalizeComplaintStatus(complaint.status)) p.status = normStatus;
   if (formData.priority !== complaint.priority) p.priority = formData.priority;
-  if (formData.assignedTo !== String(complaint.assignedTo?._id || '')) p.assignedTo = formData.assignedTo || null;
+  const assignedId = String(complaint.assignedTo?._id || complaint.assignedTo || '');
+  if (formData.assignedTo !== assignedId) p.assignedTo = formData.assignedTo || null;
   if (formData.note.trim()) {
     p.note = formData.note.trim();
     if (normStatus === 'PENDING') p.pendingRemark = formData.note.trim();
@@ -51,7 +46,7 @@ function buildPayload(formData, complaint) {
 
 export default function ComplaintDetailDrawer({ open, complaintId, onClose, onUpdated }) {
   const dispatch = useAppDispatch();
-  const { user } = useAuth();
+  const { user, isSuperAdmin } = useAuth();
   const isFieldEngineer = user?.role === 'User';
   const [complaint, setComplaint] = useState(null);
   const [assignees, setAssignees] = useState([]);
@@ -74,7 +69,7 @@ export default function ComplaintDetailDrawer({ open, complaintId, onClose, onUp
     customerLocation: doc.customerLocation || doc.siteName || doc.location || '',
     productName: doc.productName || doc.product || '', productSerialNumber: doc.productSerialNumber || '',
     category: doc.category || 'Product Quality', description: doc.description || '',
-    assignedTo: String(doc.assignedTo?._id || ''), status: doc.status || 'NEW', priority: doc.priority || 'MEDIUM',
+    assignedTo: String(doc.assignedTo?._id || doc.assignedTo || ''), status: normalizeComplaintStatus(doc.status), priority: doc.priority || 'MEDIUM',
     resolutionNotes: doc.resolutionNotes || '', note: '', photos: doc.photos || [],
   });
 
@@ -95,19 +90,17 @@ export default function ComplaintDetailDrawer({ open, complaintId, onClose, onUp
 
   const handleChange = (field, value) => {
     setFormData((prev) => {
-      if (field === 'assignedTo' && value && ['NEW', 'ACKNOWLEDGED', ''].includes(prev.status)) {
+      if (field === 'assignedTo' && value && ['NEW', 'ACKNOWLEDGED'].includes(normalizeComplaintStatus(prev.status))) {
         return { ...prev, assignedTo: value, status: 'ASSIGNED' };
       }
       return { ...prev, [field]: value };
     });
   };
 
-  const statusOptions = useMemo(() => {
-    if (formData.status && !WORKER_STATUS_OPTIONS.some((opt) => opt.value === formData.status)) {
-      return [{ value: formData.status, label: STATUS_CONFIG[formData.status]?.label || formData.status }, ...WORKER_STATUS_OPTIONS];
-    }
-    return WORKER_STATUS_OPTIONS;
-  }, [formData.status]);
+  const statusOptions = useMemo(
+    () => complaintStatusOptions(complaint?.status || formData.status, { isSuperAdmin }),
+    [complaint?.status, formData.status, isSuperAdmin],
+  );
 
   const assigneeOptions = useMemo(() => {
     const list = assignees.map((e) => ({ value: String(e._id || e.id), label: `${e.name} (${e.jobRole || 'Field Engineer'})` }));
@@ -139,8 +132,9 @@ export default function ComplaintDetailDrawer({ open, complaintId, onClose, onUp
 
   const handleSave = async () => {
     if (!complaint) return;
-    const normStatus = String(formData.status || '').toUpperCase();
+    const normStatus = normalizeComplaintStatus(formData.status);
     if (!validateBeforeSave(normStatus)) return;
+    setSaveError('');
     const payload = buildPayload(formData, complaint);
     if (!Object.keys(payload).length) {
       dispatch(showSnackbar({ message: 'No changes to save.' }));
@@ -170,7 +164,6 @@ export default function ComplaintDetailDrawer({ open, complaintId, onClose, onUp
           <Box sx={{ display: 'flex', justifyContent: 'center', py: 8 }}><CircularProgress /></Box>
         ) : (
           <Stack spacing={2}>
-            {saveError && <Alert severity="error">{saveError}</Alert>}
             <ComplaintDetailStatusSection formData={formData} handleChange={handleChange} statusOptions={statusOptions} assigneeOptions={assigneeOptions} disabled={isFieldEngineer} />
             <ComplaintDetailOverview formData={formData} handleChange={handleChange} complaint={complaint} />
             <ComplaintDetailResolutionSection formData={formData} handleChange={handleChange} complaint={complaint} />
@@ -178,11 +171,14 @@ export default function ComplaintDetailDrawer({ open, complaintId, onClose, onUp
           </Stack>
         )}
       </Box>
-      <Box sx={{ p: 2, borderTop: '1px solid #E2D3BE', bgcolor: '#FFFDF8', display: 'flex', justifyContent: 'flex-end', gap: 1.5 }}>
+      <Box sx={{ p: 2, borderTop: '1px solid #E2D3BE', bgcolor: '#FFFDF8', display: 'flex', flexDirection: 'column', gap: 1 }}>
+        {saveError && <Alert severity="error">{saveError}</Alert>}
+        <Box sx={{ display: 'flex', justifyContent: 'flex-end', gap: 1.5 }}>
         <Button onClick={onClose} sx={{ color: '#583714', textTransform: 'none', fontWeight: 600 }}>Close</Button>
         <Button onClick={handleSave} variant="contained" disabled={saving || loading} sx={{ background: 'linear-gradient(90deg, #FFE997 0%, #D4A34E 100%)', color: '#3A230B', fontWeight: 800, textTransform: 'none', px: 3 }}>
           {saving ? <CircularProgress size={18} color="inherit" /> : 'Save Changes'}
         </Button>
+        </Box>
       </Box>
     </Drawer>
   );
