@@ -18,9 +18,9 @@ import {
   buildRequestPayload,
   payflowRequestSchema,
 } from './payflowRequestFormSchema';
-import { FormTextField } from './PayflowRequestFields';
 import { ExtraMetadataGrid, RequestDetailsGrid } from './PayflowRequestFormGrids';
 import PayflowAmountSection from './PayflowAmountSection';
+import PayflowDescriptionField from './PayflowDescriptionField';
 import { AttachmentsFieldSection, BillsFieldSection } from './PayflowBillsAttachmentsSection';
 import PayflowQuickAddModal from './PayflowQuickAddModal';
 import { usePayflowDrawerOptions } from './usePayflowDrawerOptions';
@@ -40,7 +40,16 @@ async function uploadAttachments(files) {
 export default function PayflowRequestFormDrawer({ open, initialRequest = null, submitting, onClose, onSubmit }) {
   const dispatch = useAppDispatch();
   const isEdit = Boolean(initialRequest?._id);
-  const { options, codeMaps, users, vendorOptions, addVendorOption, addMasterOption } = usePayflowDrawerOptions(open);
+  const {
+    options,
+    codeMaps,
+    users,
+    vendorOptions,
+    descriptionHistory,
+    addVendorOption,
+    addMasterOption,
+    rememberDescription,
+  } = usePayflowDrawerOptions(open);
   const selectableUsers = useMemo(() => mergeRequestUsers(users, initialRequest), [users, initialRequest]);
   const [vendorMatch, setVendorMatch] = useState(null);
   const [quickAdd, setQuickAdd] = useState(null);
@@ -121,6 +130,7 @@ export default function PayflowRequestFormDrawer({ open, initialRequest = null, 
       const uploaded = await uploadAttachments(files);
       const attachments = [...existingAttachments, ...uploaded];
       await onSubmit(buildRequestPayload(values, selectableUsers, attachments));
+      rememberDescription(values.description);
     } catch (err) {
       dispatch(showSnackbar({ message: err.message || 'Failed to upload attachments', severity: 'error' }));
     } finally {
@@ -152,7 +162,7 @@ export default function PayflowRequestFormDrawer({ open, initialRequest = null, 
               onOpenQuickAdd={(resource, initialName) => setQuickAdd({ resource, initialName })}
             />
             <PayflowAmountSection control={control} totalOutstanding={totalOutstanding} amount={amount} />
-            <FormTextField control={control} name="description" label="Item Description" extra={{ required: true, multiline: true, minRows: 2 }} />
+            <PayflowDescriptionField control={control} history={descriptionHistory} />
             <ExtraMetadataGrid control={control} />
             <BillsFieldSection control={control} billFields={billFields} onAppend={append} onRemove={remove} />
             <AttachmentsFieldSection
