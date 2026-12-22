@@ -1,4 +1,4 @@
-﻿import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useForm, FormProvider, useFieldArray, useWatch } from 'react-hook-form';
 import { yupResolver } from '@hookform/resolvers/yup';
@@ -469,7 +469,8 @@ export default function StationDetailPage() {
       dispatch(showSnackbar({ message: 'Station updated successfully' }));
       return true;
     } catch (err) {
-      dispatch(showSnackbar({ message: err || 'Failed to update station', severity: 'error' }));
+      const message = typeof err === 'string' ? err : err?.message || 'Failed to update station';
+      dispatch(showSnackbar({ message, severity: 'error' }));
       return false;
     } finally {
       setSubmitting(false);
