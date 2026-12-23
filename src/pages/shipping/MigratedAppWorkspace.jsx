@@ -235,7 +235,7 @@ export default function MigratedAppWorkspace({
         />
       ) : null}
 
-      <ShipmentDetailDrawer open={Boolean(detail)} row={detail} onClose={() => setDetail(null)} />
+      <ShipmentDetailDrawer open={Boolean(detail)} shipment={detail} onClose={() => setDetail(null)} />
     </Box>
   );
 }
