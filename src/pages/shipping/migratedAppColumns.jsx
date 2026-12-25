@@ -19,7 +19,7 @@ const PREFERRED = {
   people: ['full_name', 'email', 'role', 'active'],
   reconciliation: ['status', 'created_at'],
   dispatches: ['dispatch_number', 'status', 'dispatch_date'],
-  dispatch: ['title', 'status', 'needed_by'],
+  dispatch: ['pi_number', 'customer_name', 'destination_city', 'status', 'pi_date'],
   settings: ['key', 'value'],
   audit: ['action', 'actor_email', 'created_at'],
   imports: ['import_no', 'title', 'status', 'po_number', 'currency'],
