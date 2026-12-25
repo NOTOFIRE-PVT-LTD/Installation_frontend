@@ -1,6 +1,7 @@
 import Box from '@mui/material/Box';
 import {
   BANK_OPTIONS,
+  CREDIT_DAYS_OPTIONS,
   ITEM_TYPE_OPTIONS,
   PAY_AGAINST_OPTIONS,
   PAYMENT_MODE_OPTIONS,
@@ -66,6 +67,13 @@ export function RequestDetailsGrid({
       <FormSelectField control={control} name="paymentMode" label="Payment Mode" items={PAYMENT_MODE_OPTIONS} required />
       <FormSelectField control={control} name="priority" label="Urgency Level" items={PRIORITY_OPTIONS} required />
       <FormSelectField control={control} name="payAgainst" label="Pay Against" items={PAY_AGAINST_OPTIONS} required />
+      <FormSelectField
+        control={control}
+        name="creditDays"
+        label="Credit Days"
+        items={CREDIT_DAYS_OPTIONS}
+        emptyLabel="Select credit days"
+      />
       <FormSelectField control={control} name="priceCheckBy" label="Price Check Guaranteed By" items={userOpts} required emptyLabel="Select user" />
       <FormSelectField control={control} name="quantityCheckedBy" label="Quantity Checked By" items={userOpts} emptyLabel="Select user" />
       <FormSelectField control={control} name="qualityCheckedBy" label="Quality Checked By" items={userOpts} emptyLabel="Select user" />

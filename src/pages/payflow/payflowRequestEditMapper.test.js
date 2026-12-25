@@ -26,6 +26,7 @@ test('mapRequestToFormValues maps legacy company/branch names to codes and fills
     paymentMode: 'NEFT',
     priority: 'High',
     payAgainst: 'Tax Invoice',
+    creditDays: 30,
     totalOutstanding: 50000,
     amount: 48144,
     balanceAmount: 1856,
@@ -43,6 +44,7 @@ test('mapRequestToFormValues maps legacy company/branch names to codes and fills
 
   assert.equal(values.company, 'NOTO');
   assert.equal(values.branch, 'UP');
+  assert.equal(values.creditDays, '30');
   assert.equal(values.totalOutstanding, '50000');
   assert.equal(values.amount, '48144');
   assert.equal(values.priceCheckBy, 'u1');

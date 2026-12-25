@@ -94,6 +94,7 @@ export function mapRequestToFormValues(request, { companyCodes = {}, branchCodes
     paymentMode: request.paymentMode || '',
     priority: request.priority || 'Medium',
     payAgainst: request.payAgainst || 'Tax Invoice',
+    creditDays: request.creditDays != null ? String(request.creditDays) : '',
     amount: request.amount != null ? String(request.amount) : '',
     priceCheckBy: resolvePersonSelectValue(request.priceCheckBy, mergedUsers),
     quantityCheckedBy: resolvePersonSelectValue(request.quantityCheckedBy, mergedUsers),

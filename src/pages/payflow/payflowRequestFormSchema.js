@@ -20,6 +20,7 @@ export const EMPTY_REQUEST_FORM = {
   paymentMode: '',
   priority: '',
   payAgainst: 'Tax Invoice',
+  creditDays: '',
   amount: '',
   priceCheckBy: '',
   quantityCheckedBy: '',
@@ -72,6 +73,7 @@ export const payflowRequestSchema = yup.object({
   paymentMode: req('Payment mode'),
   priority: req('Urgency level'),
   payAgainst: req('Pay against'),
+  creditDays: yup.string().oneOf(['', '15', '30', '45', '60'], 'Select valid credit days'),
   totalOutstanding: num('Total outstanding amount'),
   amount: num('Payment amount')
     .required('Payment amount is required')
@@ -110,6 +112,7 @@ export function buildRequestPayload(values, users, attachments) {
         ? undefined
         : roundCurrency(values.totalOutstanding),
     amount: roundCurrency(values.amount),
+    creditDays: values.creditDays === '' || values.creditDays == null ? undefined : Number(values.creditDays),
     cpp: values.cpp === '' || values.cpp == null ? undefined : values.cpp,
     priceCheckBy: pickUser(values.priceCheckBy),
     quantityCheckedBy: pickUser(values.quantityCheckedBy),

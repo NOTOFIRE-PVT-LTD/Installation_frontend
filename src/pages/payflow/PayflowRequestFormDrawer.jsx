@@ -6,9 +6,7 @@ import Drawer from '@mui/material/Drawer';
 import DialogActions from '@mui/material/DialogActions';
 import DialogContent from '@mui/material/DialogContent';
 import DialogTitle from '@mui/material/DialogTitle';
-import IconButton from '@mui/material/IconButton';
 import Stack from '@mui/material/Stack';
-import CloseIcon from '@mui/icons-material/Close';
 import { uploadFileToCloudinary } from '../../utils/cloudinaryUpload';
 import { useAppDispatch } from '../../app/hooks';
 import { showSnackbar } from '../../features/ui/uiSlice';
@@ -142,12 +140,18 @@ export default function PayflowRequestFormDrawer({ open, initialRequest = null, 
 
   return (
     <>
-      <Drawer anchor="right" open={open} onClose={busy ? undefined : onClose} PaperProps={{ sx: { width: { xs: '100vw', md: 760 }, maxWidth: '100vw', display: 'flex', flexDirection: 'column' } }}>
+      <Drawer
+        anchor="right"
+        open={open}
+        ModalProps={{ disableEscapeKeyDown: true }}
+        onClose={(_event, reason) => {
+          if (reason === 'backdropClick' || reason === 'escapeKeyDown') return;
+          if (!busy) onClose();
+        }}
+        PaperProps={{ sx: { width: { xs: '100vw', md: 760 }, maxWidth: '100vw', display: 'flex', flexDirection: 'column' } }}
+      >
         <DialogTitle sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontWeight: 700 }}>
           {isEdit ? `Edit Payment Request #${initialRequest.srNo}` : 'Submit Payment Request'}
-          <IconButton onClick={onClose} size="small" aria-label="Close" disabled={busy} sx={{ color: 'error.light' }}>
-            <CloseIcon />
-          </IconButton>
         </DialogTitle>
         <DialogContent dividers>
           <Stack spacing={2.5} sx={{ pt: 0.5 }}>

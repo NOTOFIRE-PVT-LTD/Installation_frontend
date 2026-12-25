@@ -79,6 +79,12 @@ export function buildBulkButtonSx(action) {
 export const ACTION_ORDER = ['Rejected', 'Query', 'Postponed', 'Approved', 'Processed', 'Pending'];
 
 export const PAY_AGAINST_OPTIONS = ['Tax Invoice', 'Proforma Invoice', 'Advance', 'Other'];
+export const CREDIT_DAYS_OPTIONS = [
+  { value: '15', label: '15 days' },
+  { value: '30', label: '30 days' },
+  { value: '45', label: '45 days' },
+  { value: '60', label: '60 days' },
+];
 export const PAYMENT_MODE_OPTIONS = ['Net Banking', 'NEFT', 'RTGS', 'UPI', 'Cheque', 'Cash'];
 export const ITEM_TYPE_OPTIONS = ['Raw Materials', 'Consumable', 'Service', 'Capital Goods'];
 export const PRIORITY_OPTIONS = ['High', 'Medium', 'Low'];

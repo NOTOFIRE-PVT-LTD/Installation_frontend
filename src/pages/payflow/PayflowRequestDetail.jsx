@@ -317,6 +317,7 @@ export default function PayflowRequestDetail({ requestId, isAdmin = false, onBac
               <Row label="Company/Branch:" value={`${request.company}, ${request.branch}`} />
               <Row label="Total Outstanding:" value={formatInr(request.totalOutstanding)} />
               <Row label="Pay Against:" value={request.payAgainst} />
+              <Row label="Credit Days:" value={request.creditDays != null ? `${request.creditDays} days` : ''} />
               <Row label="Bank Name:" value={request.bankName} />
               <Row label="Payment Mode:" value={request.paymentMode} />
               <Row label="Payment Amount:" value={formatInr(request.amount)} strong />
