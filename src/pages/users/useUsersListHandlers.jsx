@@ -78,8 +78,8 @@ export function useUsersListHandlers({ scopedParams, canLoginAsUser }) {
   const handleSetPasswordSubmit = async (password) => {
     setSubmitting(true);
     try {
-      await dispatch(setUserPassword({ id: setPasswordUser._id, password })).unwrap();
-      dispatch(showSnackbar({ message: `Password updated for ${setPasswordUser.name}` }));
+      const message = await dispatch(setUserPassword({ id: setPasswordUser._id, password })).unwrap();
+      dispatch(showSnackbar({ message: message || `Password updated for ${setPasswordUser.name}` }));
       setSetPasswordUser(null);
     } catch (err) {
       dispatch(showSnackbar({ message: err || 'Failed to set password', severity: 'error' }));

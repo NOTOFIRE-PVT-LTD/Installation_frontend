@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useForm, FormProvider, useFieldArray } from 'react-hook-form';
 import { yupResolver } from '@hookform/resolvers/yup';
 import * as yup from 'yup';
@@ -22,6 +22,7 @@ import { showSnackbar } from '../../features/ui/uiSlice';
 import { projectApi } from '../../api/projectApi';
 import { nitTenderApi } from '../../api/nitTenderApi';
 import { mergeInstallerOptions } from './projectInstallerOptions';
+import { resolveContractorFromTender } from './projectTenderPrefill';
 import { PROJECT_OUTLINE_TEAL_BTN_SX, PROJECT_PRIMARY_BTN_SX } from './projectButtonStyles';
 import ProjectDocumentsSection from './ProjectDocumentsSection';
 import { isValidOptionalDriveLink, normalizeDriveLink } from './checklistStorageLink';
@@ -216,6 +217,7 @@ export default function ProjectDetailsTab({ project, canManage, isAdmin, onSaved
   const [tenderOptions, setTenderOptions] = useState([]);
   const [selectedTenderId, setSelectedTenderId] = useState('');
   const [loadingTenders, setLoadingTenders] = useState(false);
+  const lastTenderContractorRef = useRef('');
 
   const methods = useForm({ resolver: yupResolver(schema), defaultValues });
   const loaItemsArray = useFieldArray({ control: methods.control, name: 'loaItems' });
@@ -371,6 +373,7 @@ export default function ProjectDetailsTab({ project, canManage, isAdmin, onSaved
       setInstallationPoDoc(null);
     }
     setSelectedTenderId('');
+    lastTenderContractorRef.current = '';
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [project]);
 
@@ -398,7 +401,16 @@ export default function ProjectDetailsTab({ project, canManage, isAdmin, onSaved
     );
     methods.setValue('dateOfCompletionLOA', completionDate, { shouldDirty: true });
     methods.setValue('targetDate', completionDate, { shouldDirty: true });
-    methods.setValue('contractor', tender.contractorName || '', { shouldDirty: true });
+    const currentContractor = methods.getValues('contractor');
+    const { contractor: nextContractor, nextLastTenderContractor } = resolveContractorFromTender({
+      currentContractor,
+      tenderContractor: tender.contractorName,
+      lastTenderContractor: lastTenderContractorRef.current,
+    });
+    lastTenderContractorRef.current = nextLastTenderContractor;
+    if (nextContractor !== currentContractor) {
+      methods.setValue('contractor', nextContractor, { shouldDirty: true, shouldValidate: true });
+    }
 
     // Tender items (with qty) are the source of truth; LOA-only rows are a fallback.
     const nitItems = (tender.items || [])
